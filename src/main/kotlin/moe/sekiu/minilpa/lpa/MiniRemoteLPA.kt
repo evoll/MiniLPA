@@ -65,7 +65,7 @@ class MiniRemoteLPA : LPABackend<RemoteCard>
         }
     }
 
-    private suspend fun execute(vararg commands : String) : LPACIO
+    private suspend fun execute(vararg commands : String) : LPACIO.Payload.LPA
     {
         val request = WSIO(EXECUTE, JsonArray(commands.map { JsonPrimitive(it) }))
         val result = waiting.register(request.id)
