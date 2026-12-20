@@ -70,7 +70,7 @@ class LPACExecutor() : LPABackend<Driver>
 
     suspend fun execute(vararg commands : String) : LPACIO.Payload.DataPayload
     {
-        log.info("lpac command input -> ${commands.joinToString(" ")}")
+        log.info("lpac operation started")
         val lpacFile = File(File(appDataFolder, platform), if (SystemUtils.IS_OS_WINDOWS) "lpac.exe" else "lpac")
         if (!lpacFile.exists() || lpacFile.isDirectory) throw OperationFailureException(language.`lpac-not-found-or-invalid`.format(lpacFile.canonicalPath))
         var initialze = true
@@ -86,8 +86,12 @@ class LPACExecutor() : LPABackend<Driver>
             env = env,
             stdout = Redirect.Capture {
                 if (it.isBlank()) return@Capture
-                log.info("lpac stdout output -> $it")
-                val lpacio = json.decodeFromString<LPACIO>(it)
+                // Raw LPAC output can contain activation credentials and card identifiers.
+                val lpacio = try {
+                    json.decodeFromString<LPACIO>(it)
+                } catch (_ : kotlinx.serialization.SerializationException) {
+                    throw OperationFailureException("Invalid LPAC response")
+                }
                 when (lpacio.type)
                 {
                     LPACIO.Type.PROGRESS ->
@@ -115,7 +119,7 @@ class LPACExecutor() : LPABackend<Driver>
             },
             stderr = Redirect.Capture {
                 if (it.isBlank()) return@Capture
-                log.info("lpac stderr output -> $it")
+                // Never persist raw stderr, including APDU and HTTP traces.
             }
         )
         val payload = lpacout?.payload ?: throw OperationFailureException(language.`lpac-output-not-captured`)
