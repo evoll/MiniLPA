@@ -56,7 +56,7 @@ Click here to add a product to cart. Coupon will be applied automatically. -> [E
 #### Simple Installation
 This project is written in `Kotlin`, so you need to install `Java` runtime to use it.  
 But for convenience, pre-packaged JVM versions will be provided for easy installation and use out of the box.  
-Simply download according to your system and architecture. [eSIM MiniLPA Releases](https://github.com/evoll/MiniLPA/releases/latest)
+Simply download according to your system and architecture. [eSIM MiniLPA Releases](https://github.com/evoll/eSIM-MiniLPA/releases/latest)
 
 #### Using Package Managers
 
@@ -135,7 +135,7 @@ scripts/Build.ps1
 - [ ] Camera scanning
 
 ## Feedback
-We welcome any feedback. If you have any questions or suggestions, please go to [Issues](https://github.com/evoll/MiniLPA/issues) section to open a new ticket for support.  
+We welcome any feedback. If you have any questions or suggestions, please go to [Issues](https://github.com/evoll/eSIM-MiniLPA/issues) section to open a new ticket for support.  
 Please note that this project is a public welfare project. Your feedback may be closed or not processed.
 
 > [!IMPORTANT]  
