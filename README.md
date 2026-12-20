@@ -135,7 +135,7 @@ scripts/Build.ps1
 - [ ] Camera scanning
 
 ## Feedback
-We welcome any feedback. If you have any questions or suggestions, please go to [Issues](https://github.com/EsimMoe/MiniLPA/issues) section to open a new ticket for support.  
+We welcome any feedback. If you have any questions or suggestions, please go to [Issues](https://github.com/evoll/MiniLPA/issues) section to open a new ticket for support.  
 Please note that this project is a public welfare project. Your feedback may be closed or not processed.
 
 > [!IMPORTANT]  
