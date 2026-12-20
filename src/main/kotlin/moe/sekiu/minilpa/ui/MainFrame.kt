@@ -55,7 +55,7 @@ class MainFrame : JFrame()
     {
         instance = this
         setupFontSize()
-        title = "MiniLPA"
+        title = "eSIM MiniLPA"
         iconImages = FlatSVGUtils.createWindowIconImages("/icons/window.svg")
         defaultCloseOperation = EXIT_ON_CLOSE
         minimumSize = Dimension(780, 600)
