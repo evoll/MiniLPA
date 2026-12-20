@@ -1,10 +1,14 @@
 package moe.sekiu.minilpa.model
 
 import io.ktor.client.*
-import io.ktor.client.call.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.*
+import java.io.ByteArrayOutputStream
 import java.io.File
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
 import java.io.InputStream
 import java.nio.file.FileSystems
 import kotlin.io.path.Path
@@ -50,10 +54,16 @@ sealed class Manifest<T : Any>
 
     suspend fun updateManifest()
     {
-        HttpClient().use { client ->
+        HttpClient {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 30_000
+                connectTimeoutMillis = 10_000
+                socketTimeoutMillis = 15_000
+            }
+        }.use { client ->
             val response = client.request(updateURL)
             check(response.status.isSuccess()) { "Manifest download failed: ${response.status.value}" }
-            val bytes = response.body<ByteArray>()
+            val bytes = response.bodyAsChannel().readBoundedBytes(MAX_MANIFEST_BYTES)
             validateManifest(bytes)
             File(appDataFolder, path).writeAtomically { it.write(bytes) }
         }
@@ -188,4 +198,24 @@ internal fun File.writeAtomically(write : (java.io.OutputStream) -> Unit)
     {
         java.nio.file.Files.deleteIfExists(temporary)
     }
+}
+
+
+private const val MAX_MANIFEST_BYTES = 32 * 1024 * 1024
+
+private suspend fun ByteReadChannel.readBoundedBytes(maxBytes: Int) : ByteArray
+{
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var totalBytes = 0
+    while (true)
+    {
+        val count = readAvailable(buffer, 0, buffer.size)
+        if (count < 0) break
+        if (count == 0) continue
+        totalBytes += count
+        check(totalBytes <= maxBytes) { "Manifest response exceeds the size limit" }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
