@@ -23,7 +23,7 @@ jobs:
           - { label: macos-latest,   os: macOS,   arch: aarch64, type: pkg       }
           - { label: macos-latest,   os: macOS,   arch: aarch64, type: app-image }
     steps:
-      - name: Checkout MiniLPA
+      - name: Checkout eSIM MiniLPA
         uses: actions/checkout@v4
 
       - name: Setup Java JDK
@@ -48,7 +48,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MiniLPA-${{ env.SHORT_COMMIT_ID }}-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.type }}
+          name: eSIM-MiniLPA-${{ env.SHORT_COMMIT_ID }}-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.type }}
           path: |
             build/dist/
   build-with-jbr:
@@ -126,7 +126,7 @@ jobs:
         with:
           name: MiniLPA-${{ env.SHORT_COMMIT_ID }}-standalone-jar
           path: |
-            build/libs/MiniLPA-all.jar
+            build/libs/eSIM-MiniLPA-all.jar
   canary-telegram:
     name: Canary(Telegram)
     runs-on: macos-latest

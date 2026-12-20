@@ -156,7 +156,7 @@ fun setupLogBack() : Logger
     System.setProperty("LOG_FOLDER", logFolder.canonicalPath)
     val context = LoggerFactory.getILoggerFactory().cast<LoggerContext>()
     val log = context.getLogger("Main")
-    log.info("MiniLPA ${BuildConfig.VERSION}")
+    log.info("eSIM MiniLPA ${BuildConfig.VERSION}")
     log.info("Runtime Version: ${SystemUtils.JAVA_VM_VERSION} ${SystemUtils.OS_ARCH}")
     log.info("VM: ${SystemUtils.JAVA_VM_NAME}, ${SystemUtils.JAVA_VM_VENDOR}")
     log.info("IS_PACKAGE -> ${BuildConfig.IS_PACKAGED}")
