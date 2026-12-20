@@ -6,6 +6,7 @@ import io.ktor.http.*
 import java.io.InputStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import kotlin.io.path.name
@@ -258,6 +259,27 @@ tasks.jpackage {
     {
         val value = "${project.property("type")}"
         type = ImageType.values().find { it.value == value } ?: throw IllegalArgumentException("Type $value not found")
+    }
+
+    // Prepare and verify a Linux app image before distributing it.
+    doLast {
+        if (SystemUtils.IS_OS_LINUX && type == ImageType.APP_IMAGE)
+        {
+            val dist = buildPath.resolve("dist")
+            val helpers = Files.walk(dist).use { paths ->
+                paths.filter { it.fileName.toString() == "jspawnhelper" && Files.isRegularFile(it) }.toList()
+            }
+            check(helpers.isNotEmpty()) { "Linux app image is missing jspawnhelper" }
+            for (helper in helpers)
+            {
+                val permissions = Files.getPosixFilePermissions(helper)
+                permissions.add(PosixFilePermission.OWNER_EXECUTE)
+                permissions.add(PosixFilePermission.GROUP_EXECUTE)
+                permissions.add(PosixFilePermission.OTHERS_EXECUTE)
+                Files.setPosixFilePermissions(helper, permissions)
+                check(Files.isExecutable(helper)) { "jspawnhelper is not executable" }
+            }
+        }
     }
 
     if (project.hasProperty("native-wayland")) javaOptions.add("Dawt.toolkit.name=WLToolkit")
