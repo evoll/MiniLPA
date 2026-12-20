@@ -109,6 +109,7 @@ Other distributions are also viable, but there's no guarantee that they will wor
 
 > ![Paste - Activation Code QR Code - Configuration Area](https://github.com/EsimMoe/MiniLPA/raw/main/assets/粘贴-激活码二维码-配置区域.apng)
 > Use the `Ctrl + V` (or `Command + V` for macOS) or `Shift + Insert` shortcut to paste and parse activation code QR images from the clipboard.
+> In the Download Profile dialog, choose **Scan QR Code** to read an activation code with the connected camera.
 
 > ![Notification - Selector Usage](https://github.com/EsimMoe/MiniLPA/raw/main/assets/通知-选择器使用.apng)
 > Click the checkbox on the right side of the notification item in the notification page to enter selection mode.
