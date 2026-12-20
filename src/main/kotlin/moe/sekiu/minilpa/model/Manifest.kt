@@ -215,7 +215,7 @@ internal fun File.writeAtomically(write : (java.io.OutputStream) -> Unit)
 
 private const val MAX_MANIFEST_BYTES = 32 * 1024 * 1024
 
-private suspend fun ByteReadChannel.readBoundedBytes(maxBytes: Int) : ByteArray
+internal suspend fun ByteReadChannel.readBoundedBytes(maxBytes: Int) : ByteArray
 {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
