@@ -3,6 +3,7 @@ package moe.sekiu.minilpa.lpa
 import io.ktor.client.*
 import io.ktor.client.plugins.websocket.*
 import io.ktor.websocket.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,6 +59,12 @@ class MiniRemoteLPA : LPABackend<RemoteCard>
                         ERROR -> waiting.fail(wsio.id, RemoteLPAErrorException(wsio.data))
                     }
                 }
+            } catch (ex : CancellationException)
+            {
+                throw ex
+            } catch (_ : Exception)
+            {
+                waiting.failAll(IllegalStateException("Remote LPA protocol failure"))
             } finally
             {
                 waiting.failAll(IllegalStateException("Remote LPA connection closed"))
