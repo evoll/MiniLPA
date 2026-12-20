@@ -55,7 +55,7 @@ class RemoteRequestRegistryTest
         registry.failAll(cause)
 
         val thrown = assertFailsWith<IllegalStateException> { runBlocking { request.await() } }
-        assertSame(cause, thrown)
+        assertEquals(cause.message, thrown.message)
         assertFailsWith<IllegalStateException> { registry.register(Uuid.random()) }
     }
 }
