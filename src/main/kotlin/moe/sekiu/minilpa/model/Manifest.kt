@@ -1,10 +1,14 @@
 package moe.sekiu.minilpa.model
 
 import io.ktor.client.*
-import io.ktor.client.call.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.*
+import java.io.ByteArrayOutputStream
 import java.io.File
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
 import java.io.InputStream
 import java.nio.file.FileSystems
 import kotlin.io.path.Path
@@ -32,29 +36,48 @@ sealed class Manifest<T : Any>
     {
         var update = false
         val file = File(appDataFolder, path)
-        if (!file.exists() || file.length() == 0L || BuildConfig.EUICC_INFO_UPDATE_TIME > setting.`euicc-info-update-time`)
+        val refresh = !file.exists() || file.length() == 0L ||
+                BuildConfig.EUICC_INFO_UPDATE_TIME > setting.`euicc-info-update-time`
+        val list = if (refresh)
         {
-            file.outputStream().buffered().use { out -> bufferedResourceStream(path).use { `in` -> `in`.copyTo(out) } }
+            val bytes = bufferedResourceStream(path).use { it.readBytes() }
+            val decoded = json.decodeFromString<List<T>>(bytes.decodeToString())
+            file.writeAtomically { it.write(bytes) }
             update = true
+            decoded
+        } else try
+        {
+            file.inputStream().buffered().use { `in` -> json.decodeFromStream<List<T>>(`in`) }
+        } catch (_ : Exception)
+        {
+            val bytes = bufferedResourceStream(path).use { it.readBytes() }
+            val decoded = json.decodeFromString<List<T>>(bytes.decodeToString())
+            file.writeAtomically { it.write(bytes) }
+            update = true
+            decoded
         }
-        val list = file.inputStream().buffered().use { `in` -> json.decodeFromStream<List<T>>(`in`) }
         data.clear()
         data.addAll(list.cast())
         return update
     }
 
     abstract fun loadManifest() : Boolean
+    protected abstract fun validateManifest(bytes : ByteArray)
 
     suspend fun updateManifest()
     {
-        HttpClient().use { client ->
-            val response = client.request(updateURL)
-            if (response.status.isSuccess())
-            {
-                File(path).outputStream().buffered().use { out ->
-                    response.body<InputStream>().copyTo(out)
-                }
+        HttpClient {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 30_000
+                connectTimeoutMillis = 10_000
+                socketTimeoutMillis = 15_000
             }
+        }.use { client ->
+            val response = client.request(updateURL)
+            check(response.status.isSuccess()) { "Manifest download failed: ${response.status.value}" }
+            val bytes = response.bodyAsChannel().readBoundedBytes(MAX_MANIFEST_BYTES)
+            validateManifest(bytes)
+            File(appDataFolder, path).writeAtomically { it.write(bytes) }
         }
     }
 
@@ -84,6 +107,9 @@ data object EumManifest : Manifest<EumManifest.Manufacturer>()
     val eums = data
 
     override fun loadManifest() = loadManifest0<Manufacturer>()
+    override fun validateManifest(bytes : ByteArray) {
+        require(json.decodeFromString<List<Manufacturer>>(bytes.decodeToString()).isNotEmpty())
+    }
 
     @Serializable
     data class Manufacturer(
@@ -144,6 +170,9 @@ data object CIManifest : Manifest<CIManifest.CertificateIssuer>()
     val cis = data
 
     override fun loadManifest() = loadManifest0<CertificateIssuer>()
+    override fun validateManifest(bytes : ByteArray) {
+        require(json.decodeFromString<List<CertificateIssuer>>(bytes.decodeToString()).isNotEmpty())
+    }
 
     @Serializable
     data class CertificateIssuer(
@@ -162,4 +191,43 @@ data object CIManifest : Manifest<CIManifest.CertificateIssuer>()
         val intersection = euiccInfo2Lite.euiccCiPKIdListForSigning intersect euiccInfo2Lite.euiccCiPKIdListForVerification
         return intersection.map { cis.find { ci -> it.startsWith(ci.keyId) }?.copy(keyId = it) ?: CertificateIssuer(keyId = it) }
     }
+}
+internal fun File.writeAtomically(write : (java.io.OutputStream) -> Unit)
+{
+    val target = toPath().toAbsolutePath()
+    java.nio.file.Files.createDirectories(target.parent)
+    val temporary = java.nio.file.Files.createTempFile(target.parent, ".minilpa-", ".tmp")
+    try
+    {
+        java.io.FileOutputStream(temporary.toFile()).use { out ->
+            write(out)
+            out.flush()
+            out.fd.sync()
+        }
+        java.nio.file.Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    finally
+    {
+        java.nio.file.Files.deleteIfExists(temporary)
+    }
+}
+
+
+private const val MAX_MANIFEST_BYTES = 32 * 1024 * 1024
+
+internal suspend fun ByteReadChannel.readBoundedBytes(maxBytes: Int) : ByteArray
+{
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var totalBytes = 0
+    while (true)
+    {
+        val count = readAvailable(buffer, 0, buffer.size)
+        if (count < 0) break
+        if (count == 0) continue
+        totalBytes += count
+        check(totalBytes <= maxBytes) { "Manifest response exceeds the size limit" }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
