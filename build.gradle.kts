@@ -267,7 +267,7 @@ tasks.jpackage {
         {
             winDirChooser = true
             winMenu = true
-            winMenuGroup = "MiniLPA"
+            winMenuGroup = "eSIM MiniLPA"
             winShortcut = true
             winShortcutPrompt = true
         }
@@ -278,7 +278,7 @@ tasks.jpackage {
         if (type != ImageType.APP_IMAGE)
         {
             linuxShortcut = true
-            linuxMenuGroup = "MiniLPA"
+            linuxMenuGroup = "eSIM MiniLPA"
             installDir = "/usr/"
         }
     }
