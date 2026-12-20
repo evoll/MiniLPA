@@ -160,19 +160,19 @@ class MiniDropArea : JDialog
                         if (transferable.isDataFlavorSupported(DataFlavor.stringFlavor))
                         {
                             val text = transferable.getTransferData(DataFlavor.stringFlavor).cast<String>().trim()
-                            log.info("Text drop -> $text")
+                            log.info("Text drop received")
                             activationCode = ActivationCode.of(text)
                         }
                         if (activationCode == null && transferable.isDataFlavorSupported(DataFlavor.imageFlavor))
                         {
                             val image = transferable.getTransferData(DataFlavor.imageFlavor).cast<Image>()
-                            log.info("Image drop -> $image")
+                            log.info("Image drop received")
                             activationCode = image.buffered().parseActivationCode()
                         }
                         if (activationCode == null && transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor))
                         {
                             val files = transferable.getTransferData(DataFlavor.javaFileListFlavor).cast<List<File>>()
-                            log.info("Files drop -> $files")
+                            log.info("File list drop received (${files.size} items)")
                             for (file in files)
                             {
                                 if (!file.isFile) continue
@@ -181,7 +181,7 @@ class MiniDropArea : JDialog
                                 break
                             }
                         }
-                        log.info("ActivationCode -> $activationCode")
+                        if (activationCode != null) log.info("Activation code parsed from drop")
                         work = if (activationCode != null)
                         {
                             { block(activationCode) }
@@ -191,7 +191,7 @@ class MiniDropArea : JDialog
                         }
                     } catch (th : Throwable) {
                         work = {
-                            log.error("We have encountered an error", th)
+                            log.error("Drop failed with ${th::class.simpleName}")
                             JOptionPane.showMessageDialog(
                                 mainFrame,
                                 "${language.`operation-failed-error`}\n" +
