@@ -28,7 +28,7 @@ class CertificateIssuerLinkTest
     @Test
     fun nonHexKeyIdDoesNotBuildCertificateLink()
     {
-        val issuer = CIManifest.CertificateIssuer(keyId = "ABCDEF?")
+        val issuer = CIManifest.CertificateIssuer(keyId = "ABCDE?")
 
         assertNull(issuer.externalLink())
     }
