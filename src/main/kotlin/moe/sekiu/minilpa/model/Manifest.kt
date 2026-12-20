@@ -182,7 +182,15 @@ data object CIManifest : Manifest<CIManifest.CertificateIssuer>()
         val name : String = language.unknown,
         val crls : List<String>? = null)
     {
-        fun openExternalLink() = "https://euicc-manual.osmocom.org/docs/pki/ci/files/${keyId.substring(0..5)}.txt".openLink()
+        fun externalLink() : String? {
+            val prefix = keyId.take(6)
+            if (prefix.length != 6 || prefix.any { it !in "0123456789abcdefABCDEF" }) return null
+            return "https://euicc-manual.osmocom.org/docs/pki/ci/files/$prefix.txt"
+        }
+
+        fun openExternalLink() {
+            externalLink()?.openLink()
+        }
     }
 
     fun findCIs(euiccInfo2 : JsonObject) : List<CertificateIssuer>
