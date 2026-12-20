@@ -135,7 +135,7 @@ data class Setting(
         save()
     }
 
-    fun save() = File(appDataFolder, "setting.yaml").outputStream().buffered().use { out -> yaml.encodeToStream(this, out) }.drop()
+    fun save() = File(appDataFolder, "setting.yaml").writeAtomically { out -> yaml.encodeToStream(this, out) }
 }
 
 object LocaleSerializer : KSerializer<Locale>
