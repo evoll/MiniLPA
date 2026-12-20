@@ -42,8 +42,10 @@ object LocalProfileAssistant
             devices.removeAllElements()
             mainFrame.freezeWithTimeout(requireDevice = false) {
                 devices.addAll(backend.cast<LPACExecutor>().getDeviceList())
-                val device = devices.getElementAt(0)
-                devices.selectedItem = device
+                if (devices.size > 0)
+                {
+                    devices.selectedItem = devices.getElementAt(0)
+                }
             }
         }
     }
