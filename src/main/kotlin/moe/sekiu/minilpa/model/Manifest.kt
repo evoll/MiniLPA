@@ -34,7 +34,9 @@ sealed class Manifest<T : Any>
         val file = File(appDataFolder, path)
         if (!file.exists() || file.length() == 0L || BuildConfig.EUICC_INFO_UPDATE_TIME > setting.`euicc-info-update-time`)
         {
-            file.outputStream().buffered().use { out -> bufferedResourceStream(path).use { `in` -> `in`.copyTo(out) } }
+            val bytes = bufferedResourceStream(path).use { it.readBytes() }
+            json.decodeFromString<List<T>>(bytes.decodeToString())
+            file.writeAtomically { it.write(bytes) }
             update = true
         }
         val list = file.inputStream().buffered().use { `in` -> json.decodeFromStream<List<T>>(`in`) }
@@ -44,17 +46,16 @@ sealed class Manifest<T : Any>
     }
 
     abstract fun loadManifest() : Boolean
+    protected abstract fun validateManifest(bytes : ByteArray)
 
     suspend fun updateManifest()
     {
         HttpClient().use { client ->
             val response = client.request(updateURL)
-            if (response.status.isSuccess())
-            {
-                File(path).outputStream().buffered().use { out ->
-                    response.body<InputStream>().copyTo(out)
-                }
-            }
+            check(response.status.isSuccess()) { "Manifest download failed: ${response.status.value}" }
+            val bytes = response.body<ByteArray>()
+            validateManifest(bytes)
+            File(appDataFolder, path).writeAtomically { it.write(bytes) }
         }
     }
 
@@ -84,6 +85,9 @@ data object EumManifest : Manifest<EumManifest.Manufacturer>()
     val eums = data
 
     override fun loadManifest() = loadManifest0<Manufacturer>()
+    override fun validateManifest(bytes : ByteArray) {
+        require(json.decodeFromString<List<Manufacturer>>(bytes.decodeToString()).isNotEmpty())
+    }
 
     @Serializable
     data class Manufacturer(
@@ -144,6 +148,9 @@ data object CIManifest : Manifest<CIManifest.CertificateIssuer>()
     val cis = data
 
     override fun loadManifest() = loadManifest0<CertificateIssuer>()
+    override fun validateManifest(bytes : ByteArray) {
+        require(json.decodeFromString<List<CertificateIssuer>>(bytes.decodeToString()).isNotEmpty())
+    }
 
     @Serializable
     data class CertificateIssuer(
@@ -161,5 +168,24 @@ data object CIManifest : Manifest<CIManifest.CertificateIssuer>()
         val euiccInfo2Lite = json.decodeFromJsonElement<ChipInfo.EuiccInfo2Lite>(euiccInfo2)
         val intersection = euiccInfo2Lite.euiccCiPKIdListForSigning intersect euiccInfo2Lite.euiccCiPKIdListForVerification
         return intersection.map { cis.find { ci -> it.startsWith(ci.keyId) }?.copy(keyId = it) ?: CertificateIssuer(keyId = it) }
+    }
+}
+internal fun File.writeAtomically(write : (java.io.OutputStream) -> Unit)
+{
+    val target = toPath().toAbsolutePath()
+    java.nio.file.Files.createDirectories(target.parent)
+    val temporary = java.nio.file.Files.createTempFile(target.parent, ".minilpa-", ".tmp")
+    try
+    {
+        java.io.FileOutputStream(temporary.toFile()).use { out ->
+            write(out)
+            out.flush()
+            out.fd.sync()
+        }
+        java.nio.file.Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    finally
+    {
+        java.nio.file.Files.deleteIfExists(temporary)
     }
 }
