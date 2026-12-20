@@ -1,6 +1,6 @@
 <div align="center">
     <br />
-    <img alt="eSIM MiniLPA" src="https://github.com/EsimMoe/MiniLPA/raw/main/assets/logo.svg">
+    <img alt="eSIM MiniLPA" src="https://raw.githubusercontent.com/evoll/eSIM-MiniLPA/main/assets/logo.svg">
 </div>
 
 <h3 align="center">精美的现代化 LPA UI</h4>

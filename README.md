@@ -4,7 +4,7 @@ An independent fork of [EsimMoe/MiniLPA](https://github.com/EsimMoe/MiniLPA).
 
 <div align="center">
     <br />
-    <img alt="eSIM MiniLPA" src="https://github.com/EsimMoe/MiniLPA/raw/main/assets/logo.svg">
+    <img alt="eSIM MiniLPA" src="https://raw.githubusercontent.com/evoll/eSIM-MiniLPA/main/assets/logo.svg">
 </div>
 
 <h3 align="center">Elegant Modern LPA UI</h4>
