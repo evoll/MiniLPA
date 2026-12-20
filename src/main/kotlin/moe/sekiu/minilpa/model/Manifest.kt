@@ -80,7 +80,7 @@ sealed class Manifest<T : Any>
 data object EumManifest : Manifest<EumManifest.Manufacturer>()
 {
     override val path = "eum-manifest.json"
-    override val updateURL = "https://euicc-manual.osmocom.org/docs/pki/eum/manifest.json"
+    override val updateURL = "https://euicc-manual.osmocom.org/docs/pki/eum/manifest-v2.json"
     val eums = data
 
     override fun loadManifest() = loadManifest0<Manufacturer>()
