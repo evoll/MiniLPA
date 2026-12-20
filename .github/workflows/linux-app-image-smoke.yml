@@ -1,0 +1,54 @@
+name: Linux app-image smoke
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - .github/workflows/linux-app-image-smoke.yml
+      - build.gradle.kts
+      - gradle/**
+      - gradlew
+      - gradlew.bat
+      - settings.gradle.kts
+      - src/main/**
+      - scripts/Build.ps1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-app-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare isolated packaging resources
+        shell: bash
+        run: |
+          mkdir -p build/lpac/linux_x86
+          printf '0' > build/lpac_build_time
+          printf '0' > build/euicc_info_update_time
+          jar cf build/languages.zip -C src/main/languages .
+          printf '#!/bin/sh\nexit 0\n' > build/lpac/linux_x86/lpac
+          chmod +x build/lpac/linux_x86/lpac
+          jar cf build/lpac/linux_x86.zip -C build/lpac/linux_x86 .
+
+      - name: Build Linux app-image
+        shell: bash
+        run: bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=linux_x86 -Ptype=app-image jpackage
+
+      - name: Verify packaged Java process helper
+        shell: bash
+        run: |
+          helper="$(find build/dist -type f -name jspawnhelper -print -quit)"
+          test -n "$helper"
+          test -x "$helper"
+          stat -c '%A %n' "$helper"
