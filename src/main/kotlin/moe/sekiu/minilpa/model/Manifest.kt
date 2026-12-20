@@ -36,14 +36,26 @@ sealed class Manifest<T : Any>
     {
         var update = false
         val file = File(appDataFolder, path)
-        if (!file.exists() || file.length() == 0L || BuildConfig.EUICC_INFO_UPDATE_TIME > setting.`euicc-info-update-time`)
+        val refresh = !file.exists() || file.length() == 0L ||
+                BuildConfig.EUICC_INFO_UPDATE_TIME > setting.`euicc-info-update-time`
+        val list = if (refresh)
         {
             val bytes = bufferedResourceStream(path).use { it.readBytes() }
-            json.decodeFromString<List<T>>(bytes.decodeToString())
+            val decoded = json.decodeFromString<List<T>>(bytes.decodeToString())
             file.writeAtomically { it.write(bytes) }
             update = true
+            decoded
+        } else try
+        {
+            file.inputStream().buffered().use { `in` -> json.decodeFromStream<List<T>>(`in`) }
+        } catch (_ : Exception)
+        {
+            val bytes = bufferedResourceStream(path).use { it.readBytes() }
+            val decoded = json.decodeFromString<List<T>>(bytes.decodeToString())
+            file.writeAtomically { it.write(bytes) }
+            update = true
+            decoded
         }
-        val list = file.inputStream().buffered().use { `in` -> json.decodeFromStream<List<T>>(`in`) }
         data.clear()
         data.addAll(list.cast())
         return update
