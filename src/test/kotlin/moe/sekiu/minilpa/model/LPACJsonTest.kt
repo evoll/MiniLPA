@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonPrimitive
 
 class LPACJsonTest
@@ -50,6 +51,14 @@ class LPACJsonTest
         )
         assertEquals(LPACIO.Type.DRIVER, response.type)
         assertEquals("LPAC_APDU_PCSC_DRV_IFID", response.payload.driver.env)
+    }
+
+    @Test
+    fun apduRequestRoundTrips()
+    {
+        val request = LPACIO(LPACIO.Type.APDU, LPACIO.Payload.ApduOut("get-info", "test"))
+        val encoded = codec.encodeToString(request)
+        assertEquals(request, codec.decodeFromString<LPACIO>(encoded))
     }
 
     @Test
