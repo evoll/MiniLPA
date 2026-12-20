@@ -48,18 +48,18 @@ class MiniPasteArea(val triggerArea : JComponent, val block : (ActivationCode) -
                     triggerArea.text = text
                     return
                 }
-                log.info("Text paste -> $text")
+                log.info("Text paste received")
             }
             if (activationCode == null && clipboard.isDataFlavorAvailable(DataFlavor.imageFlavor))
             {
                 val image = clipboard.getData(DataFlavor.imageFlavor).cast<Image>()
-                log.info("Image paste -> $image")
+                log.info("Image paste received")
                 activationCode = image.buffered().parseActivationCode()
             }
             if (activationCode == null && clipboard.isDataFlavorAvailable(DataFlavor.javaFileListFlavor))
             {
                 val files = clipboard.getData(DataFlavor.javaFileListFlavor).cast<List<File>>()
-                log.info("Files paste -> $files")
+                log.info("File list paste received (${files.size} items)")
                 for (file in files)
                 {
                     if (!file.isFile) continue
@@ -68,7 +68,7 @@ class MiniPasteArea(val triggerArea : JComponent, val block : (ActivationCode) -
                     break
                 }
             }
-            log.info("ActivationCode -> $activationCode")
+            if (activationCode != null) log.info("Activation code parsed from clipboard")
             if (activationCode != null) block(activationCode)
         }
     }
