@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import moe.sekiu.minilpa.model.LPACIO
 
+@OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 class RemoteRequestRegistryTest
 {
     @Test
