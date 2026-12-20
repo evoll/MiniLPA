@@ -89,6 +89,7 @@ MiniLPA 开发组在这里推荐 Estkme eUICC 卡片, SiP 先进封装工艺更�
 
 > ![粘贴-激活码二维码-配置区域](https://github.com/EsimMoe/MiniLPA/raw/main/assets/粘贴-激活码二维码-配置区域.apng)
 > 通过按下 `Ctrl + V`(macOS 为 `Command + V`) 或 `Shift + Insert` 粘贴快捷键以解析剪贴板内的激活码二维码图片
+> 在“下载配置”窗口中选择“扫描二维码”，即可使用已连接的摄像头识别激活码。
  
 > ![通知-选择器使用](https://github.com/EsimMoe/MiniLPA/raw/main/assets/通知-选择器使用.apng)
 > 点击通知页内通知条目右侧的复选框 可以进入选择模式  
