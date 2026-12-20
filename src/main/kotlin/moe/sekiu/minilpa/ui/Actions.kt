@@ -37,6 +37,7 @@ import moe.sekiu.minilpa.setting
 import moe.sekiu.minilpa.setup
 import moe.sekiu.minilpa.showDangerConfirmDialog
 import moe.sekiu.minilpa.ui.component.CertificateIssuerCard
+import moe.sekiu.minilpa.ui.component.ActivationCodeCameraDialog
 import moe.sekiu.minilpa.ui.component.MiniDropArea
 import moe.sekiu.minilpa.ui.component.MiniPasteArea
 import moe.sekiu.minilpa.ui.component.NotificationList
@@ -106,8 +107,8 @@ object Actions
             val components = buttonArea.components
             val padding = buttonArea.layout.cast<BasicOptionPaneUI.ButtonAreaLayout>().padding
             buttonArea.layout = BoxLayout(buttonArea, BoxLayout.X_AXIS)
-            // TODO: Add Scan module
-//            buttonArea.add(JButton("Scan"))
+            val scanButton = JButton(language.`scan-activation-code`)
+            buttonArea.add(scanButton)
             buttonArea.add(Box.createHorizontalGlue())
             buttonArea.add(components[0])
             buttonArea.add(Box.createHorizontalStrut(padding))
@@ -155,6 +156,7 @@ object Actions
                 matchingIdField.text = MatchingID
                 if (confirmCodeCheckBox.isSelected != ReqConCode) confirmCodeCheckBox.doClick()
             }
+            scanButton.addActionListener { ActivationCodeCameraDialog(downloadDialog) { fillInfo(it) }.showScanner() }
             activationCode?.also { fillInfo(it) }
             MiniDropArea(downloadDialog, downloadDialog.contentPane, inputPanel, fillInfo).apply {
                 dropHereLabel.text = "<html><p align=\"center\">${language.`download-drop-here`.replace("\n", "<br />")}</p></html>"
