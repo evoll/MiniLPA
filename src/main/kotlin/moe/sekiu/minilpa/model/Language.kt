@@ -103,6 +103,11 @@ data class Language @JvmOverloads constructor(
     val `download-drop-here` : String = "Drop Activation Code\nor QR Code here",
     val `to-auto-parse` : String = "to auto parse",
     val `ac-parseing-failed` : String = "Activation code parsing failed.",
+    val `scan-activation-code` : String = "Scan QR Code",
+    val `camera-scan-instructions` : String = "Hold the activation code QR code in front of the camera.",
+    val `camera-opening` : String = "Opening camera…",
+    val `camera-not-available` : String = "The camera could not be opened. Check that it is connected and available to this app.",
+    val `camera-cancel` : String = "Cancel",
 
     val about : String = "About",
     val `runtime-version` : String = "Runtime Version: %s",
