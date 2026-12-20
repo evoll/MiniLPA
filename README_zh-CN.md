@@ -1,6 +1,6 @@
 <div align="center">
     <br />
-    <img alt="MiniLPA" src="https://github.com/EsimMoe/MiniLPA/raw/main/assets/logo.svg">
+    <img alt="eSIM MiniLPA" src="https://github.com/EsimMoe/MiniLPA/raw/main/assets/logo.svg">
 </div>
 
 <h3 align="center">精美的现代化 LPA UI</h4>
@@ -52,7 +52,7 @@ MiniLPA 开发组在这里推荐 Estkme eUICC 卡片, SiP 先进封装工艺更�
 
 本项目使用 `Kotlin` 编写 因此需要安装 `Java` 运行时才可以使用  
 但为了方便使用构建将会提供已经打包 jvm 的一键安装版本 安装后开箱即用  
-请根据您的系统与架构自行下载即可 [MiniLPA Releases](https://github.com/EsimMoe/MiniLPA/releases/latest)
+请根据您的系统与架构自行下载即可 [eSIM MiniLPA Releases](https://github.com/evoll/MiniLPA/releases/latest)
 
 #### 使用包管理器
 > ##### macOS Homebrew
@@ -116,7 +116,7 @@ scripts/Build.ps1
 
 ## 反馈
 我们欢迎任何反馈 如果有任何问题或建议  
-欢迎前往 [议题](https://github.com/EsimMoe/MiniLPA/issues) 开启新的工单以获取支持  
+欢迎前往 [议题](https://github.com/evoll/MiniLPA/issues) 开启新的工单以获取支持  
 不过请注意 本项目为公益项目  
 您的反馈可能会被关闭或不被处理
 
