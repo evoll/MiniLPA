@@ -73,7 +73,7 @@ class SettingPanel : MiniPanel()
             val infoPanel = MiniPanel()
             infoPanel.layout = MigLayout("wrap 1, insets 0")
             infoPanel.add(MiniGroup(
-                JLabel("MiniLPA ${BuildConfig.VERSION}").apply { putClientProperty(FlatClientProperties.STYLE_CLASS, "h3") },
+                JLabel("eSIM MiniLPA ${BuildConfig.VERSION}").apply { putClientProperty(FlatClientProperties.STYLE_CLASS, "h3") },
                 MiniPanel().apply {
                     layout = MigLayout("insets 2")
                     isOpaque = true
