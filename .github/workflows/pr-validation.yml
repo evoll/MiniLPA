@@ -25,18 +25,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - name: Prepare eUICC manifests
-        shell: pwsh
+      - name: Prepare isolated unit-test resources
+        shell: bash
         run: |
-          New-Item -ItemType Directory -Force build, src/main/resources | Out-Null
-          ./scripts/Update-Euicc-Info.ps1
+          mkdir -p build src/main/resources
+          printf '0' > build/euicc_info_update_time
+          printf '0' > build/lpac_build_time
+          printf '[]' > src/main/resources/eum-manifest.json
+          printf '[]' > src/main/resources/ci-manifest.json
+          jar cf build/languages.zip -C src/main/languages .
       - name: Compile and test
         shell: bash
-        run: bash ./gradlew --no-daemon test
+        run: bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=all test
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
