@@ -88,7 +88,7 @@ if ($NativeExecutable)
     elseif ($OSArchitecture -eq 'Arm64') { 'aarch64' }
     else { throw 'unkown arch' }
 
-    $Name = "MiniLPA-$OS-$Arch"
+    $Name = "eSIM-MiniLPA-$OS-$Arch"
 
     if ($NativeWayland)
     {
@@ -97,13 +97,13 @@ if ($NativeExecutable)
 
     if ($NativeExecutableType -eq 'app-image')
     {
-        $AppImageFolderPath = "$DistFolderPath/MiniLPA*"
+        $AppImageFolderPath = "$DistFolderPath/eSIM-MiniLPA*"
         Compress-Archive -Path "$AppImageFolderPath/*" -DestinationPath "$DistFolderPath/$Name.zip" -Force
-        Get-ChildItem -Path $DistFolderPath -Directory | Where-Object { $_.Name -like 'MiniLPA*' } | Remove-Item -Recurse -Force
+        Get-ChildItem -Path $DistFolderPath -Directory | Where-Object { $_.Name -like 'eSIM-MiniLPA*' } | Remove-Item -Recurse -Force
     }
     else
     {
-        Get-ChildItem -Path $DistFolderPath -File -Filter "MiniLPA*$NativeExecutableType" | ForEach-Object {
+        Get-ChildItem -Path $DistFolderPath -File -Filter "eSIM-MiniLPA*$NativeExecutableType" | ForEach-Object {
             $DistPath = "$DistFolderPath$Name$( $_.Extension )"
             Move-Item -Path $_.FullName -Destination $DistPath -Force
             if ($NativeExecutableType -eq "msi")
