@@ -323,14 +323,58 @@ fun bufferedResourceStream(name : String) = object {}::class.java.getResourceAsS
 
 fun ZipInputStream.unzip(folder : File)
 {
-    use { `in` ->
-        folder.mkdirs()
-        var entry : ZipEntry? = `in`.nextEntry
-        while (entry != null) {
-            val file = File(folder, entry.name)
-            file.outputStream().use { out -> `in`.copyTo(out) }
-            file.setExecutable(true)
-            entry = `in`.nextEntry
+    use { input ->
+        java.nio.file.Files.createDirectories(folder.toPath())
+        val root = folder.toPath().toRealPath()
+        val maxBytes = 256L * 1024 * 1024
+        var totalBytes = 0L
+        var entries = 0
+        val buffer = ByteArray(8192)
+        while (true)
+        {
+            val entry = input.nextEntry ?: break
+            require(++entries <= 4096) { "Too many ZIP entries" }
+            val name = entry.name.replace('\\', '/')
+            require(!name.startsWith("/") && !name.contains(':')) { "Invalid ZIP entry path" }
+            val target = root.resolve(name).normalize()
+            require(target != root && target.startsWith(root)) { "ZIP entry escapes destination" }
+            val directory = if (entry.isDirectory) target else target.parent
+            var current = root
+            for (part in root.relativize(directory))
+            {
+                current = current.resolve(part)
+                require(!java.nio.file.Files.isSymbolicLink(current)) { "ZIP destination contains symbolic link" }
+                java.nio.file.Files.createDirectories(current)
+            }
+            if (!entry.isDirectory)
+            {
+                require(!java.nio.file.Files.isSymbolicLink(target)) { "ZIP destination is a symbolic link" }
+                val temporary = java.nio.file.Files.createTempFile(directory, ".extract-", ".tmp")
+                try
+                {
+                    java.nio.file.Files.newOutputStream(temporary).use { output ->
+                        while (true)
+                        {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            totalBytes += count
+                            require(totalBytes <= maxBytes) { "ZIP extraction size limit exceeded" }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                    temporary.toFile().setExecutable(true)
+                    java.nio.file.Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
+                finally
+                {
+                    java.nio.file.Files.deleteIfExists(temporary)
+                }
+            }
+            else
+            {
+                require(input.read() == -1) { "ZIP directory contains data" }
+            }
+            input.closeEntry()
         }
     }
 }
