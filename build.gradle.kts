@@ -260,6 +260,27 @@ tasks.jpackage {
         type = ImageType.values().find { it.value == value } ?: throw IllegalArgumentException("Type $value not found")
     }
 
+    // Prepare and verify a Linux app image before distributing it.
+    doLast {
+        if (SystemUtils.IS_OS_LINUX && type == ImageType.APP_IMAGE)
+        {
+            val dist = buildPath.resolve("dist")
+            val helpers = Files.walk(dist).use { paths ->
+                paths.filter { it.fileName.toString() == "jspawnhelper" && Files.isRegularFile(it) }.toList()
+            }
+            check(helpers.isNotEmpty()) { "Linux app image is missing jspawnhelper" }
+            for (helper in helpers)
+            {
+                val permissions = Files.getPosixFilePermissions(helper)
+                permissions.add(java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE)
+                permissions.add(java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE)
+                permissions.add(java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE)
+                Files.setPosixFilePermissions(helper, permissions)
+                check(Files.isExecutable(helper)) { "jspawnhelper is not executable" }
+            }
+        }
+    }
+
     if (project.hasProperty("native-wayland")) javaOptions.add("Dawt.toolkit.name=WLToolkit")
     windows {
         icon = projectDir.toPath().resolve("src/main/icons/window.ico").pathString
