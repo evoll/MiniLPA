@@ -1,6 +1,10 @@
+# eSIM MiniLPA
+
+An independent fork of [EsimMoe/MiniLPA](https://github.com/EsimMoe/MiniLPA).
+
 <div align="center">
     <br />
-    <img alt="MiniLPA" src="https://github.com/EsimMoe/MiniLPA/raw/main/assets/logo.svg">
+    <img alt="eSIM MiniLPA" src="https://github.com/EsimMoe/MiniLPA/raw/main/assets/logo.svg">
 </div>
 
 <h3 align="center">Elegant Modern LPA UI</h4>
@@ -52,7 +56,7 @@ Click here to add a product to cart. Coupon will be applied automatically. -> [E
 #### Simple Installation
 This project is written in `Kotlin`, so you need to install `Java` runtime to use it.  
 But for convenience, pre-packaged JVM versions will be provided for easy installation and use out of the box.  
-Simply download according to your system and architecture. [MiniLPA Releases](https://github.com/EsimMoe/MiniLPA/releases/latest)
+Simply download according to your system and architecture. [eSIM MiniLPA Releases](https://github.com/evoll/MiniLPA/releases/latest)
 
 #### Using Package Managers
 
