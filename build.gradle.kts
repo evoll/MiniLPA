@@ -6,6 +6,7 @@ import io.ktor.http.*
 import java.io.InputStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import kotlin.io.path.name
@@ -272,9 +273,9 @@ tasks.jpackage {
             for (helper in helpers)
             {
                 val permissions = Files.getPosixFilePermissions(helper)
-                permissions.add(java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE)
-                permissions.add(java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE)
-                permissions.add(java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE)
+                permissions.add(PosixFilePermission.OWNER_EXECUTE)
+                permissions.add(PosixFilePermission.GROUP_EXECUTE)
+                permissions.add(PosixFilePermission.OTHERS_EXECUTE)
                 Files.setPosixFilePermissions(helper, permissions)
                 check(Files.isExecutable(helper)) { "jspawnhelper is not executable" }
             }
