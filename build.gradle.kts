@@ -288,7 +288,7 @@ tasks.jpackage {
         if (type != ImageType.APP_IMAGE)
         {
             macPackageIdentifier = "moe.sekiu.MiniLPA"
-            macAppCategory = "MiniLPA"
+            macAppCategory = "eSIM MiniLPA"
         }
     }
 }
