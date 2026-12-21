@@ -29,13 +29,13 @@ import org.panteleyev.jpackage.ImageType
 
 plugins {
     application
-    kotlin("jvm") version "2.0.20"
-    kotlin("plugin.serialization") version "2.0.20"
-    id("com.gradleup.shadow") version "8.3.0"
-    id("io.ktor.plugin") version "3.0.0-beta-2"
-    id("org.panteleyev.jpackageplugin") version "1.6.0"
-    id("com.github.gmazzo.buildconfig") version "5.4.0"
-    id("com.github.ben-manes.versions") version "0.51.0"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
+    id("com.gradleup.shadow") version "9.6.1"
+    id("io.ktor.plugin") version "3.6.3"
+    id("org.panteleyev.jpackageplugin") version "2.1.0"
+    id("com.github.gmazzo.buildconfig") version "6.1.2"
+    id("com.github.ben-manes.versions") version "0.66.0"
 }
 
 group = "moe.sekiu"
@@ -47,48 +47,48 @@ repositories {
 }
 
 dependencies {
-    implementation("com.formdev:flatlaf:3.5.1")
-    implementation("com.formdev:flatlaf-extras:3.5.1")
-    implementation("com.formdev:flatlaf-intellij-themes:3.5.1")
-    implementation("com.miglayout:miglayout-swing:11.4.2")
-    implementation("com.charleskorn.kaml:kaml:0.61.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.2")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0-RC.2")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0-RC.2")
+    implementation("com.formdev:flatlaf:3.8")
+    implementation("com.formdev:flatlaf-extras:3.8")
+    implementation("com.formdev:flatlaf-intellij-themes:3.8")
+    implementation("com.miglayout:miglayout-swing:11.5.1")
+    implementation("com.charleskorn.kaml:kaml:0.104.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
     implementation("io.ktor:ktor-client-core")
     implementation("io.ktor:ktor-client-cio")
     implementation("io.ktor:ktor-client-websockets")
-    implementation("app.softwork:kotlinx-uuid-core:0.1.2")
-    implementation("org.boofcv:boofcv-core:1.1.5")
-    implementation("org.boofcv:boofcv-kotlin:1.1.5")
-    implementation("org.boofcv:boofcv-WebcamCapture:1.1.5")
-    implementation("com.google.zxing:core:3.5.3")
-    implementation("com.google.zxing:javase:3.5.3")
-    implementation("org.apache.commons:commons-lang3:3.17.0")
-    implementation("org.slf4j:slf4j-api:2.1.0-alpha1")
-    implementation("ch.qos.logback:logback-classic:1.5.7")
+    implementation("app.softwork:kotlinx-uuid-core:0.1.7")
+    implementation("org.boofcv:boofcv-core:1.6.0")
+    implementation("org.boofcv:boofcv-kotlin:1.6.0")
+    implementation("org.boofcv:boofcv-WebcamCapture:1.6.0")
+    implementation("com.google.zxing:core:3.6.0")
+    implementation("com.google.zxing:javase:3.6.0")
+    implementation("org.apache.commons:commons-lang3:3.21.0")
+    implementation("org.slf4j:slf4j-api:2.0.20")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("com.github.Dansoftowner:jSystemThemeDetector:3.9.1")
-    implementation("org.apache.xmlgraphics:batik-all:1.17")
-    implementation("com.twelvemonkeys.imageio:imageio-jpeg:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-tiff:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-bmp:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-batik:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-psd:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-icns:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-webp:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-pnm:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-iff:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-tga:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-sgi:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-pict:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-hdr:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-pcx:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-pdf:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-clippath:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-xwd:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-tiff-jdk-interop:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-tiff-jai-interop:3.11.0")
-    implementation("com.twelvemonkeys.imageio:imageio-jpeg-jep262-interop:3.11.0")
+    implementation("org.apache.xmlgraphics:batik-all:1.20")
+    implementation("com.twelvemonkeys.imageio:imageio-jpeg:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-tiff:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-bmp:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-batik:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-psd:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-icns:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-pnm:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-iff:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-tga:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-sgi:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-pict:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-hdr:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-pcx:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-pdf:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-clippath:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-xwd:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-tiff-jdk-interop:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-tiff-jai-interop:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-jpeg-jep262-interop:3.15.3")
     testImplementation("org.jetbrains.kotlin:kotlin-test")
 }
 
@@ -98,10 +98,10 @@ buildscript {
     }
 
     dependencies {
-        classpath("org.kohsuke:github-api:1.324")
-        classpath("org.apache.commons:commons-lang3:3.17.0")
-        classpath("io.ktor:ktor-client-core:3.0.0-beta-2")
-        classpath("io.ktor:ktor-client-cio:3.0.0-beta-2")
+        classpath("org.kohsuke:github-api:1.327")
+        classpath("org.apache.commons:commons-lang3:3.21.0")
+        classpath("io.ktor:ktor-client-core:3.6.3")
+        classpath("io.ktor:ktor-client-cio:3.6.3")
     }
 }
 
@@ -157,9 +157,9 @@ val latestRelease : GHRelease by lazy {
 
 val listAssets by lazy { latestRelease.listAssets().toList() }
 
-tasks.generateBuildConfig { dependsOn("setupResources") }
+tasks.named("generateBuildConfigClasses") { dependsOn("setupResources") }
 
-task("setupResources")
+tasks.register("setupResources")
 {
     group = "Package"
     doLast {
@@ -205,7 +205,7 @@ task("setupResources")
     }
 }
 
-task("setupjpackage")
+tasks.register("setupjpackage")
 {
     group = "Package"
     dependsOn("shadowJar")
@@ -247,8 +247,8 @@ tasks.shadowJar {
 tasks.jpackage {
     group = "Package"
     dependsOn("setupjpackage")
-    input = jpackagePath.pathString
-    destination = buildPath.resolve("dist").pathString
+    input = layout.dir(provider { jpackagePath.toFile() })
+    destination = layout.buildDirectory.dir("dist")
     appName = project.name
     vendor = "esim.moe"
     mainJar = archiveFileName
@@ -259,12 +259,12 @@ tasks.jpackage {
     if (project.hasProperty("type"))
     {
         val value = "${project.property("type")}"
-        type = ImageType.values().find { it.value == value } ?: throw IllegalArgumentException("Type $value not found")
+        type.set(ImageType.values().find { it.value == value } ?: throw IllegalArgumentException("Type $value not found"))
     }
 
     // Prepare and verify a Linux app image before distributing it.
     doLast {
-        if (SystemUtils.IS_OS_LINUX && type == ImageType.APP_IMAGE)
+        if (SystemUtils.IS_OS_LINUX && type.get() == ImageType.APP_IMAGE)
         {
             val dist = buildPath.resolve("dist")
             val helpers = Files.walk(dist).use { paths ->
@@ -285,8 +285,8 @@ tasks.jpackage {
 
     if (project.hasProperty("native-wayland")) javaOptions.add("Dawt.toolkit.name=WLToolkit")
     windows {
-        icon = projectDir.toPath().resolve("src/main/icons/window.ico").pathString
-        if (type != ImageType.APP_IMAGE)
+        icon = layout.projectDirectory.file("src/main/icons/window.ico")
+        if (type.get() != ImageType.APP_IMAGE)
         {
             winDirChooser = true
             winMenu = true
@@ -297,8 +297,8 @@ tasks.jpackage {
     }
 
     linux {
-        icon = projectDir.toPath().resolve("src/main/icons/window.png").pathString
-        if (type != ImageType.APP_IMAGE)
+        icon = layout.projectDirectory.file("src/main/icons/window.png")
+        if (type.get() != ImageType.APP_IMAGE)
         {
             linuxShortcut = true
             linuxMenuGroup = "eSIM MiniLPA"
@@ -307,8 +307,8 @@ tasks.jpackage {
     }
 
     mac {
-        icon = projectDir.toPath().resolve("src/main/icons/window.icns").pathString
-        if (type != ImageType.APP_IMAGE)
+        icon = layout.projectDirectory.file("src/main/icons/window.icns")
+        if (type.get() != ImageType.APP_IMAGE)
         {
             macPackageIdentifier = "moe.sekiu.MiniLPA"
             macAppCategory = "eSIM MiniLPA"
