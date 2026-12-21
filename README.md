@@ -17,6 +17,8 @@ Independent cross-platform eSIM Local Profile Assistant based on [MiniLPA](https
 
 ## eSIM MiniLPA Remote status
 
+See the [WebSocket protocol notes](docs/remote-protocol.md) for the current client/server contract.
+
 The desktop client can save a remote endpoint and connect to a compatible MiniLPA WebSocket service. TLS is enabled by default. A successful connection is checked by requesting the service version.
 
 The remote service itself and its deployment package are still in development. A compatible endpoint is required to use this backend; no hosted service is provided by this repository. Do not expose an unencrypted `ws://` endpoint to an untrusted network.
