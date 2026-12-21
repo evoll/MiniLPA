@@ -3,14 +3,11 @@ package moe.sekiu.minilpa.android
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocketSession
-import io.ktor.http.URLProtocol
 import io.ktor.websocket.Frame
-import io.ktor.websocket.WebSocketSession
-import io.ktor.websocket.close
-import io.ktor.websocket.outgoing
-import io.ktor.websocket.incoming
+import io.ktor.websocket.readText
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -32,7 +29,7 @@ internal class RemoteClient : AutoCloseable {
         install(HttpTimeout) { connectTimeoutMillis = 10_000 }
         install(WebSockets) { pingIntervalMillis = 20_000 }
     }
-    private var session: WebSocketSession? = null
+    private var session: DefaultClientWebSocketSession? = null
     val isConnected: Boolean get() = session != null
 
     suspend fun connect(hostInput: String, port: Int): String {
@@ -42,14 +39,7 @@ internal class RemoteClient : AutoCloseable {
             "Enter a host name or IP address without a URL path"
         }
         val formattedHost = if (':' in host && !host.startsWith("[")) "[$host]" else host
-        val candidate = http.webSocketSession {
-            url {
-                protocol = URLProtocol.WSS
-                this.host = formattedHost.removeSurrounding("[", "]")
-                this.port = port
-                encodedPath = "/MiniLPA/"
-            }
-        }
+        val candidate = http.webSocketSession("wss://$formattedHost:$port/MiniLPA/")
         try {
             candidate.outgoing.send(Frame.Text(json.encodeToString(Envelope("pair", JsonPrimitive(10)))))
             val old = session
