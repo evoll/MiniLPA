@@ -121,6 +121,11 @@ private fun MainAppScreen(
                             profileFilter = ""
                             pendingProfileAction = null
                             queryError = ""
+                            message = if (it) {
+                                if (russian) "Не подключено" else "Not connected"
+                            } else {
+                                if (russian) "Удалённый backend выключен" else "Remote backend disabled"
+                            }
                             client.disconnect()
                             saveRemoteEnabled(it)
                         },
@@ -161,6 +166,14 @@ private fun MainAppScreen(
                                     message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
                                     return@Button
                                 }
+                                client.disconnect()
+                                connected = false
+                                version = ""
+                                chipEid = ""
+                                profiles = emptyList()
+                                profileFilter = ""
+                                pendingProfileAction = null
+                                queryError = ""
                                 busy = true
                                 message = if (russian) "Подключение…" else "Connecting…"
                                 scope.launch {
@@ -275,7 +288,7 @@ private fun MainAppScreen(
                             })
                             Text("ICCID ••••${profile.iccid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
                             if (profile.canToggle) {
-                                OutlinedButton(enabled = !busy, onClick = { pendingProfileAction = profile }) {
+                                OutlinedButton(enabled = connected && !busy, onClick = { pendingProfileAction = profile }) {
                                     Text(
                                         if (profile.isEnabled) {
                                             if (russian) "Выключить профиль" else "Disable profile"
