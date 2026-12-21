@@ -10,7 +10,9 @@
 | --- | --- | --- |
 | [NekokoLPA 2](https://github.com/iebb/NekokoLPA2) | Варианты reader включают OMAPI, USB CCID, BLE, Telephony/TMAPI через вспомогательную службу и удалённые readers. Удалённый RemoCard — отдельный протокол. | Полезный пример выбора reader и кроссплатформенного интерфейса. RemoCard несовместим с `/MiniLPA/`; каждый адаптер нужно изучать отдельно. |
 | [{Open,Easy}EUICC](https://github.com/estkme-group/openeuicc) | LPA для Android. EasyEUICC работает без привилегий и поддерживает внешние eUICC и USB CCID, но не встроенную eSIM. OpenEUICC требует системной интеграции и может работать со встроенными eSIM. Доступ OMAPI зависит в том числе от правил ARA-M; описанный USB-путь требует стандартный T=0 CCID. | Обычное устанавливаемое приложение не может обещать доступ к встроенной eSIM любого телефона. Системный доступ к внутренней eUICC нужно отделить от обычной сборки; внешние адаптеры проверять по конкретной паре reader/card. |
+| [Infineon Android LPA](https://github.com/Infineon/optiga-connect-consumer-lpa-android) | Эталонный Android LPAd для оборудования Infineon OPTIGA Connect Consumer. В перечень функций входят операции с профилями и библиотека USB CCID для Identiv. | Полезен для изучения OMAPI/системной интеграции и USB CCID, но перед обобщением на телефоны нужно проверять целевую eUICC, разрешения Android и сторонние зависимости. |
 | [lpac](https://github.com/estkme-group/lpac) | Кроссплатформенный LPA с загрузкой и управлением профилями и уведомлениями через CLI-драйверы. | Использовать как проверяемую основу протокола и backend. Android требует отдельной интеграции транспорта и драйвера; простой перенос настольного бинарника не решает задачу reader. |
+| [EasyLPAC](https://github.com/creamlike1024/EasyLPAC) | Настольный GUI для `lpac`; в документации перечислены PC/SC, AT, MBIM и QMI и настраиваемый ISD-R AID для 5ber. | Полезен для совместимости и диагностики настольных подключений. Настройка для 5ber показывает, что совместимость транспорта ещё не гарантирует работу каждой версии прошивки карты. |
 | [9eSIM eLPA](https://github.com/9esim/eLPA) | Внешний LPA на ESP32-S3, описанный как BLE smart-card reader 9eSIM и порт `lpac`. В репозитории отмечены отдельные участки с лицензиями `lpac` и cJSON и код под MIT. | Конкретный кандидат для BLE-адаптера. До реализации клиента или использования кода проверить текущий протокол, прошивку и границы лицензий. |
 | [RemoCard](https://github.com/iebb/remocard) | Android-компаньон для удалённого OMAPI в NekokoLPA 2. | Можно изучить его модель компаньона, но протокол нельзя подключить как готовую замену. Требование проекта остаётся прежним: одно приложение, Remote как необязательная функция. |
 | [Функции и релизы NekokoLPA](https://lpa.nekoko.ee/en/features) | Перечислены USB CCID, BLE, OMAPI, удалённое подключение и WebUSB SCRP/WebCard; последние релизы также добавляют BLE-адаптеры FOESIM/7eSIM и описывают ограничения отдельных readers. | Поддержку нужно указывать по моделям и проверять отдельно для обнаружения, разрешений, соединения, идентификации карты, APDU и отключения. |
@@ -44,7 +46,9 @@ Android-приложение остаётся единым. Каждый тра�
 
 - [Исходники NekokoLPA 2](https://github.com/iebb/NekokoLPA2), [таблица функций](https://lpa.nekoko.ee/en/features) и [заметки релизов](https://github.com/iebb/NekokoLPA2/releases)
 - [Исходники и совместимость {Open,Easy}EUICC](https://github.com/estkme-group/openeuicc)
+- [Исходники Infineon Android LPA](https://github.com/Infineon/optiga-connect-consumer-lpa-android)
 - [Исходники lpac и операции LPA](https://github.com/estkme-group/lpac)
+- [Исходники EasyLPAC](https://github.com/creamlike1024/EasyLPAC)
 - [Исходники 9eSIM eLPA и примечания о лицензиях](https://github.com/9esim/eLPA)
 - [Исходники RemoCard](https://github.com/iebb/remocard)
 - [Справочник Android Open Mobile API](https://developer.android.com/reference/android/se/omapi/package-summary)
