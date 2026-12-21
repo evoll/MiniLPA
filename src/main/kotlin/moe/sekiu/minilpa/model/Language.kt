@@ -118,6 +118,7 @@ data class Language @JvmOverloads constructor(
     val `open-latest-log` : String = "Open Latest Log",
     val `open-log-floder` : String = "Open Log Folder",
     val backend : String = "Backend",
+    val `remote-backend-not-ready` : String = "eSIM MiniLPA Remote is not available yet. Its remote service and connection setup are still under development.",
     val `lpac-version` : String = "lpac Version: %s",
     val `open-lpac-folder` : String = "Open lpac Folder",
     val reset : String = "Reset",
