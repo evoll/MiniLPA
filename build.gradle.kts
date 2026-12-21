@@ -157,9 +157,9 @@ val latestRelease : GHRelease by lazy {
 
 val listAssets by lazy { latestRelease.listAssets().toList() }
 
-tasks.generateBuildConfig { dependsOn("setupResources") }
+tasks.named("generateBuildConfigClasses") { dependsOn("setupResources") }
 
-task("setupResources")
+tasks.register("setupResources")
 {
     group = "Package"
     doLast {
@@ -205,7 +205,7 @@ task("setupResources")
     }
 }
 
-task("setupjpackage")
+tasks.register("setupjpackage")
 {
     group = "Package"
     dependsOn("shadowJar")
@@ -247,8 +247,8 @@ tasks.shadowJar {
 tasks.jpackage {
     group = "Package"
     dependsOn("setupjpackage")
-    input = jpackagePath.pathString
-    destination = buildPath.resolve("dist").pathString
+    input = layout.dir(provider { jpackagePath.toFile() })
+    destination = layout.buildDirectory.dir("dist")
     appName = project.name
     vendor = "esim.moe"
     mainJar = archiveFileName
@@ -259,12 +259,12 @@ tasks.jpackage {
     if (project.hasProperty("type"))
     {
         val value = "${project.property("type")}"
-        type = ImageType.values().find { it.value == value } ?: throw IllegalArgumentException("Type $value not found")
+        type.set(ImageType.values().find { it.value == value } ?: throw IllegalArgumentException("Type $value not found"))
     }
 
     // Prepare and verify a Linux app image before distributing it.
     doLast {
-        if (SystemUtils.IS_OS_LINUX && type == ImageType.APP_IMAGE)
+        if (SystemUtils.IS_OS_LINUX && type.get() == ImageType.APP_IMAGE)
         {
             val dist = buildPath.resolve("dist")
             val helpers = Files.walk(dist).use { paths ->
@@ -285,8 +285,8 @@ tasks.jpackage {
 
     if (project.hasProperty("native-wayland")) javaOptions.add("Dawt.toolkit.name=WLToolkit")
     windows {
-        icon = projectDir.toPath().resolve("src/main/icons/window.ico").pathString
-        if (type != ImageType.APP_IMAGE)
+        icon = layout.projectDirectory.file("src/main/icons/window.ico")
+        if (type.get() != ImageType.APP_IMAGE)
         {
             winDirChooser = true
             winMenu = true
@@ -297,8 +297,8 @@ tasks.jpackage {
     }
 
     linux {
-        icon = projectDir.toPath().resolve("src/main/icons/window.png").pathString
-        if (type != ImageType.APP_IMAGE)
+        icon = layout.projectDirectory.file("src/main/icons/window.png")
+        if (type.get() != ImageType.APP_IMAGE)
         {
             linuxShortcut = true
             linuxMenuGroup = "eSIM MiniLPA"
@@ -307,8 +307,8 @@ tasks.jpackage {
     }
 
     mac {
-        icon = projectDir.toPath().resolve("src/main/icons/window.icns").pathString
-        if (type != ImageType.APP_IMAGE)
+        icon = layout.projectDirectory.file("src/main/icons/window.icns")
+        if (type.get() != ImageType.APP_IMAGE)
         {
             macPackageIdentifier = "moe.sekiu.MiniLPA"
             macAppCategory = "eSIM MiniLPA"
