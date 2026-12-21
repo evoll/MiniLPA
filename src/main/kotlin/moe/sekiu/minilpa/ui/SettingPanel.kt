@@ -190,7 +190,7 @@ class SettingPanel : MiniPanel()
                 init
                 {
                     layout = MigLayout("wrap 1")
-                    add(JLabel("Not yet realized"))
+                    add(JLabel(language.`remote-backend-not-ready`))
                 }
             }
             val dataModel = object : DefaultComboBoxModel<Setting.Backend>(Setting.Backend.entries.toTypedArray())
