@@ -36,6 +36,7 @@ data class Setting(
     var `show-details` : Boolean = true,
     var backend : Backend = Backend.LPACExecutor,
     val remoteLpa : RemoteLpa = RemoteLpa(),
+    val remoteServer : RemoteServer = RemoteServer(),
 
     var `lpac-build-time` : Long = 0,
     var `euicc-info-update-time` : Long = 0,
@@ -103,13 +104,23 @@ data class Setting(
     data class RemoteLpa(
         var host : String = "127.0.0.1",
         var port : Int = 8080,
-        var useTls : Boolean = true
+        var useTls : Boolean = true,
+        var token : String = ""
     )
     {
         init
         {
             require(host.isNotBlank()) { "Remote LPA host must not be blank" }
             require(port in 1..65535) { "Remote LPA port must be between 1 and 65535" }
+        }
+    }
+
+    @Serializable
+    data class RemoteServer(var port : Int = 8081)
+    {
+        init
+        {
+            require(port in 1..65535) { "Remote server port must be between 1 and 65535" }
         }
     }
 

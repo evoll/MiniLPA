@@ -5,6 +5,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,6 +44,7 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
     suspend fun setup()
     {
         check(client == null && !closed) { "Remote LPA connection has already been initialized or closed" }
+        require(remoteCard.token.isNotBlank()) { "Remote LPA authentication token must not be blank" }
         val httpClient = HttpClient {
             install(HttpTimeout) {
                 connectTimeoutMillis = RemoteProtocol.CONNECT_TIMEOUT_MILLIS
@@ -55,7 +57,9 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         {
             val session = httpClient.webSocketSession(remoteCard.webSocketUrl)
             wsSession = session
-            session.outgoing.send(Frame.Text(RemoteProtocol.encode(RemoteProtocol.pairRequest())))
+            val pairRequest = RemoteProtocol.pairRequest(remoteCard.token)
+            val pairing = CompletableDeferred<Boolean>()
+            session.outgoing.send(Frame.Text(RemoteProtocol.encode(pairRequest)))
             receiverJob = receiverScope.launch {
                 try
                 {
@@ -66,12 +70,19 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
                         val wsio = RemoteProtocol.decode(frame.readText())
                         when(wsio.type)
                         {
-                            PAIR -> Unit
+                            PAIR -> {
+                                if (wsio.id == pairRequest.id) {
+                                    pairing.complete(RemoteProtocol.isAcceptedPairResponse(wsio))
+                                }
+                            }
                             EXECUTE -> {
                                 val lpacio = json.decodeFromJsonElement<LPACIO>(wsio.data)
                                 waiting.complete(wsio.id, lpacio)
                             }
-                            ERROR -> waiting.fail(wsio.id, RemoteLPAErrorException(wsio.data))
+                            ERROR -> {
+                                if (wsio.id == pairRequest.id) pairing.complete(false)
+                                else waiting.fail(wsio.id, RemoteLPAErrorException(wsio.data))
+                            }
                         }
                     }
                 } catch (ex : CancellationException)
@@ -85,6 +96,8 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
                     waiting.failAll(IllegalStateException("Remote LPA connection closed"))
                 }
             }
+            val authenticated = withTimeout(RemoteProtocol.REQUEST_TIMEOUT_MILLIS) { pairing.await() }
+            check(authenticated) { "Remote LPA rejected authentication" }
         } catch (th : Throwable)
         {
             close()

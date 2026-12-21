@@ -27,6 +27,7 @@ import kotlinx.serialization.json.decodeFromStream
 import moe.sekiu.minilpa.lpa.LPABackend
 import moe.sekiu.minilpa.lpa.LPACExecutor
 import moe.sekiu.minilpa.lpa.BackendRuntime
+import moe.sekiu.minilpa.lpa.ESIMMiniLPARemoteServer
 import moe.sekiu.minilpa.model.Language
 import moe.sekiu.minilpa.model.Manifest
 import moe.sekiu.minilpa.model.Setting
@@ -83,7 +84,10 @@ fun main()
         }
         MainFrame()
         mainFrame.isVisible = true
-        Runtime.getRuntime().addShutdownHook(Thread { BackendRuntime.close() })
+        Runtime.getRuntime().addShutdownHook(Thread {
+            ESIMMiniLPARemoteServer.close()
+            BackendRuntime.close()
+        })
         remoteConnectionError?.let {
             JOptionPane.showMessageDialog(
                 mainFrame,

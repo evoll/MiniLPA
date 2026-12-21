@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -50,9 +51,10 @@ class MainActivity : ComponentActivity() {
                     MainAppScreen(
                         initialHost = preferences.getString("host", "") ?: "",
                         initialPort = preferences.getInt("port", 443).toString(),
+                        initialToken = preferences.getString("token", "") ?: "",
                         initialRemoteEnabled = preferences.getBoolean("remote-enabled", false),
-                        saveEndpoint = { host, port ->
-                            preferences.edit().putString("host", host).putInt("port", port).apply()
+                        saveEndpoint = { host, port, token ->
+                            preferences.edit().putString("host", host).putInt("port", port).putString("token", token).apply()
                         },
                         saveRemoteEnabled = { enabled -> preferences.edit().putBoolean("remote-enabled", enabled).apply() }
                     )
@@ -66,8 +68,9 @@ class MainActivity : ComponentActivity() {
 private fun MainAppScreen(
     initialHost: String,
     initialPort: String,
+    initialToken: String,
     initialRemoteEnabled: Boolean,
-    saveEndpoint: (String, Int) -> Unit,
+    saveEndpoint: (String, Int, String) -> Unit,
     saveRemoteEnabled: (Boolean) -> Unit
 ) {
     val russian = remember { Locale.getDefault().language == "ru" }
@@ -75,6 +78,7 @@ private fun MainAppScreen(
     val scope = rememberCoroutineScope()
     var host by rememberSaveable { mutableStateOf(initialHost) }
     var port by rememberSaveable { mutableStateOf(initialPort) }
+    var token by rememberSaveable { mutableStateOf(initialToken) }
     var remoteEnabled by rememberSaveable { mutableStateOf(initialRemoteEnabled) }
     var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -167,6 +171,15 @@ private fun MainAppScreen(
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = token,
+                        onValueChange = { token = it },
+                        label = { Text(if (russian) "Токен аутентификации" else "Authentication token") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Text(if (russian) "TLS включён. Подключение использует WSS." else "TLS is enabled. Connections use WSS.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -175,6 +188,10 @@ private fun MainAppScreen(
                                 val numericPort = port.toIntOrNull()
                                 if (numericPort == null || numericPort !in 1..65535) {
                                     message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
+                                    return@Button
+                                }
+                                if (token.isBlank()) {
+                                    message = if (russian) "Введите токен аутентификации" else "Enter the authentication token"
                                     return@Button
                                 }
                                 client.disconnect()
@@ -189,14 +206,14 @@ private fun MainAppScreen(
                                 message = if (russian) "Подключение…" else "Connecting…"
                                 scope.launch {
                                     try {
-                                        version = client.connect(host, numericPort)
+                                        version = client.connect(host, numericPort, token)
                                         connected = true
                                         message = if (russian) "Подключено" else "Connected"
                                         chipEid = ""
                                         profiles = emptyList()
                                         profileFilter = ""
                                         queryError = ""
-                                        saveEndpoint(host.trim(), numericPort)
+                                        saveEndpoint(host.trim(), numericPort, token)
                                     } catch (failure: Exception) {
                                         connected = false
                                         message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +

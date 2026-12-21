@@ -18,11 +18,9 @@ Independent cross-platform eSIM Local Profile Assistant based on [MiniLPA](https
 
 ## eSIM MiniLPA Remote status
 
-See the [WebSocket protocol notes](docs/remote-protocol.md) for the current client/server contract.
+See the [WebSocket protocol documentation](docs/remote-protocol.md) for the client and integrated service contract.
 
-The desktop client can save a remote endpoint and connect to a compatible MiniLPA WebSocket service. TLS is enabled by default. A successful connection is checked by requesting the service version.
-
-The authenticated remote-service mode is not implemented yet. It is planned as an optional feature of the main eSIM MiniLPA desktop app, not as a separate server application. Until that work is complete, a compatible endpoint is required; this repository does not provide a hosted service. Do not expose an unencrypted `ws://` endpoint to an untrusted network.
+The desktop app has an optional Remote server mode in **Settings → Backend**. It listens on loopback only and generates a new authentication token each time it starts. To connect Android or another device, put a TLS reverse proxy in front of it and enter the token in the Remote client. The desktop client supports WSS by default and WS for explicitly trusted networks. The service is under development and is not yet a release-ready hosted service.
 
 The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers a TLS-protected WebSocket connection, profile search, and confirmed profile enable/disable operations. Local Android eUICC readers and activation-code import remain under development. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). It is not a release build yet.
 
@@ -58,7 +56,7 @@ bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=all test
 
 ## Project roadmap
 
-- Finish and document the remote service, secure deployment, and connection lifecycle.
+- Complete deployment guidance and hardware validation for the integrated remote service.
 - Complete the Android client, including local reader adapters, activation-code handling, and release packaging.
 - Validate remote profile operations against a compatible service and eUICC hardware.
 - Publish this fork to AUR and other package indexes after the ready-for-release milestone.

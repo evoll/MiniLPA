@@ -8,7 +8,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.decodeFromJsonElement
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.encodeToJsonElement
 
 @Serializable
 data class RemoteEnvelope(
@@ -24,9 +26,15 @@ data class RemoteEnvelope(
     }
 }
 
+@Serializable
+data class PairCredentials(val protocolVersion: Int, val token: String)
+
+@Serializable
+data class PairResult(val protocolVersion: Int, val authenticated: Boolean)
+
 object RemoteProtocol {
     const val WEBSOCKET_PATH = "/MiniLPA/"
-    const val PAIR_MARKER = 10
+    const val PAIR_PROTOCOL_VERSION = 1
     const val CONNECT_TIMEOUT_MILLIS = 10_000L
     const val REQUEST_TIMEOUT_MILLIS = 15_000L
 
@@ -36,10 +44,26 @@ object RemoteProtocol {
 
     fun decode(message: String): RemoteEnvelope = json.decodeFromString(message)
 
-    fun pairRequest(): RemoteEnvelope = RemoteEnvelope(
+    fun pairRequest(token: String): RemoteEnvelope = RemoteEnvelope(
         RemoteEnvelope.Type.PAIR,
-        JsonPrimitive(PAIR_MARKER)
+        json.encodeToJsonElement(PairCredentials(PAIR_PROTOCOL_VERSION, token))
     )
+
+    fun decodePairCredentials(envelope: RemoteEnvelope): PairCredentials {
+        require(envelope.type == RemoteEnvelope.Type.PAIR) { "Expected a pairing request" }
+        return json.decodeFromJsonElement(envelope.data)
+    }
+
+    fun pairResponse(requestId: String, authenticated: Boolean): RemoteEnvelope = RemoteEnvelope(
+        RemoteEnvelope.Type.PAIR,
+        json.encodeToJsonElement(PairResult(PAIR_PROTOCOL_VERSION, authenticated)),
+        requestId
+    )
+
+    fun isAcceptedPairResponse(envelope: RemoteEnvelope): Boolean =
+        envelope.type == RemoteEnvelope.Type.PAIR &&
+            runCatching { json.decodeFromJsonElement<PairResult>(envelope.data) }
+                .getOrNull()?.let { it.protocolVersion == PAIR_PROTOCOL_VERSION && it.authenticated } == true
 
     fun executeRequest(vararg arguments: String): RemoteEnvelope = RemoteEnvelope(
         RemoteEnvelope.Type.EXECUTE,

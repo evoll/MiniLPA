@@ -29,8 +29,10 @@ internal class RemoteClient : AutoCloseable {
     private var session: DefaultClientWebSocketSession? = null
     val isConnected: Boolean get() = session != null
 
-    suspend fun connect(hostInput: String, port: Int): String {
+    suspend fun connect(hostInput: String, port: Int, tokenInput: String): String {
         require(port in 1..65535) { "Port must be between 1 and 65535" }
+        val token = tokenInput.trim()
+        require(token.isNotEmpty()) { "Enter the authentication token" }
         val host = hostInput.trim()
         require(host.isNotEmpty() && host.none { it.isWhitespace() || it in "/?#@" }) {
             "Enter a host name or IP address without a URL path"
@@ -38,14 +40,29 @@ internal class RemoteClient : AutoCloseable {
         val formattedHost = if (':' in host && !host.startsWith("[")) "[$host]" else host
         val candidate = http.webSocketSession("wss://$formattedHost:$port${RemoteProtocol.WEBSOCKET_PATH}")
         try {
-            candidate.outgoing.send(Frame.Text(RemoteProtocol.encode(RemoteProtocol.pairRequest())))
+            val pairRequest = RemoteProtocol.pairRequest(token)
+            candidate.outgoing.send(Frame.Text(RemoteProtocol.encode(pairRequest)))
+            val accepted = withTimeout(RemoteProtocol.REQUEST_TIMEOUT_MILLIS) {
+                while (true) {
+                    val frame = candidate.incoming.receive()
+                    if (frame !is Frame.Text) continue
+                    val response = RemoteProtocol.decode(frame.readText())
+                    if (response.id != pairRequest.id) continue
+                    if (response.type == RemoteEnvelope.Type.ERROR) return@withTimeout false
+                    if (response.type == RemoteEnvelope.Type.PAIR) {
+                        return@withTimeout RemoteProtocol.isAcceptedPairResponse(response)
+                    }
+                }
+                @Suppress("UNREACHABLE_CODE") false
+            }
+            check(accepted) { "Remote LPA rejected authentication" }
             val old = session
             session = candidate
             old?.close()
             return command("version").toDisplayString()
         } catch (failure: Throwable) {
             candidate.close()
-            session = null
+            if (session === candidate) session = null
             throw failure
         }
     }

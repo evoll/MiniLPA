@@ -12,7 +12,7 @@ data class Driver(val env : String, val name : String) : Device
     override fun toString() : String = name
 }
 
-data class RemoteCard(val host : String, val port : Int, val useTls : Boolean = true) : Device
+data class RemoteCard(val host : String, val port : Int, val useTls : Boolean = true, val token : String = "") : Device
 {
     init
     {
