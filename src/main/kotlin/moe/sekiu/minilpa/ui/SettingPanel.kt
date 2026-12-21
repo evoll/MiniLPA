@@ -17,10 +17,19 @@ import javax.swing.JFormattedTextField
 import javax.swing.JLabel
 import javax.swing.JScrollPane
 import javax.swing.JSeparator
+import javax.swing.JSpinner
+import javax.swing.SpinnerNumberModel
+import javax.swing.JTextField
+import javax.swing.JOptionPane
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener
 import javax.swing.text.MaskFormatter
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.swing.Swing
 import moe.sekiu.minilpa.BuildConfig
 import moe.sekiu.minilpa.action
 import moe.sekiu.minilpa.backend
@@ -31,9 +40,12 @@ import moe.sekiu.minilpa.languageFolder
 import moe.sekiu.minilpa.logFolder
 import moe.sekiu.minilpa.logger
 import moe.sekiu.minilpa.lpacFolder
+import moe.sekiu.minilpa.lpa.BackendRuntime
+import moe.sekiu.minilpa.lpa.LocalProfileAssistant
 import moe.sekiu.minilpa.mainFrame
 import moe.sekiu.minilpa.model.Language
 import moe.sekiu.minilpa.model.Setting
+import moe.sekiu.minilpa.model.RemoteCard
 import moe.sekiu.minilpa.noFocus
 import moe.sekiu.minilpa.openExplorer
 import moe.sekiu.minilpa.setting
@@ -187,10 +199,59 @@ class SettingPanel : MiniPanel()
             }
             val remoteLPAPanel = object : MiniPanel()
             {
+                val host = JTextField(setting.remoteLpa.host, 20)
+                val port = JSpinner(SpinnerNumberModel(setting.remoteLpa.port, 1, 65535, 1))
+                val useTls = JCheckBox(language.`remote-use-tls`, setting.remoteLpa.useTls)
+                val status = JLabel(
+                    if (BackendRuntime.isRemoteActive()) language.`remote-connected` else language.`remote-not-connected`
+                )
+                val connect = JButton(language.`remote-connect`).noFocus()
+
                 init
                 {
-                    layout = MigLayout("wrap 1")
-                    add(JLabel(language.`remote-backend-not-ready`))
+                    layout = MigLayout("wrap 1, fillX")
+                    add(JLabel(language.`remote-endpoint`))
+                    add(MiniGroup(JLabel(language.host), host, JLabel(language.port), port))
+                    add(useTls)
+                    connect.action {
+                        val endpoint = try { RemoteCard(host.text.trim(), port.value as Int, useTls.isSelected) }
+                        catch (th : IllegalArgumentException)
+                        {
+                            JOptionPane.showMessageDialog(this, th.message, language.`operation-failed-title`, JOptionPane.ERROR_MESSAGE)
+                            return@action
+                        }
+                        connect.isEnabled = false
+                        status.text = language.initializing
+                        GlobalScope.launch(Dispatchers.IO) {
+                            try
+                            {
+                                BackendRuntime.connectRemote(endpoint)
+                                withContext(Dispatchers.Swing) {
+                                    setting.update {
+                                        backend = Setting.Backend.RemoteLPA
+                                        remoteLpa.host = endpoint.host
+                                        remoteLpa.port = endpoint.port
+                                        remoteLpa.useTls = endpoint.useTls
+                                    }
+                                    Setting.Backend.RemoteLPA.updateOperationButtonAppearances()
+                                    status.text = language.`remote-connected`
+                                    LocalProfileAssistant.refreshDeviceData()
+                                }
+                            } catch (th : Throwable)
+                            {
+                                logger().warn("Remote LPA connection failed for {}", endpoint, th)
+                                withContext(Dispatchers.Swing) {
+                                    status.text = language.`remote-connection-failed`.format(th.message ?: th::class.simpleName)
+                                    status.toolTipText = th.message
+                                }
+                            } finally
+                            {
+                                withContext(Dispatchers.Swing) { connect.isEnabled = true }
+                            }
+                        }
+                    }
+                    add(connect)
+                    add(status)
                 }
             }
             val dataModel = object : DefaultComboBoxModel<Setting.Backend>(Setting.Backend.entries.toTypedArray())
@@ -200,12 +261,13 @@ class SettingPanel : MiniPanel()
                     super.setSelectedItem(selected)
                     if (selected is Setting.Backend)
                     {
-                        setting.update { backend = selected }
                         when(selected)
                         {
                             Setting.Backend.LPACExecutor -> {
+                                BackendRuntime.selectLocalBackend()
                                 lpacPanel.isVisible = true
                                 remoteLPAPanel.isVisible = false
+                                LocalProfileAssistant.refreshDeviceData()
                             }
                             Setting.Backend.RemoteLPA -> {
                                 lpacPanel.isVisible = false

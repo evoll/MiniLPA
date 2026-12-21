@@ -5,7 +5,6 @@ import javax.swing.JToggleButton
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import moe.sekiu.minilpa.backend
-import moe.sekiu.minilpa.cast
 import moe.sekiu.minilpa.language
 import moe.sekiu.minilpa.mainFrame
 import moe.sekiu.minilpa.model.Device
@@ -39,9 +38,15 @@ object LocalProfileAssistant
     fun refreshDeviceData()
     {
         GlobalScope.launch {
-            devices.removeAllElements()
             mainFrame.freezeWithTimeout(requireDevice = false) {
-                devices.addAll(backend.cast<LPACExecutor>().getDeviceList())
+                val availableDevices = when (val activeBackend = backend)
+                {
+                    is LPACExecutor -> activeBackend.getDeviceList()
+                    is ESIMMiniLPARemote -> listOf(activeBackend.remoteCard)
+                    else -> emptyList()
+                }
+                devices.removeAllElements()
+                devices.addAll(availableDevices)
                 if (devices.size > 0)
                 {
                     devices.selectedItem = devices.getElementAt(0)
