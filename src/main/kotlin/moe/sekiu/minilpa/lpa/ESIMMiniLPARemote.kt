@@ -12,9 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import moe.sekiu.minilpa.decode
 import moe.sekiu.minilpa.drop
@@ -25,12 +23,11 @@ import moe.sekiu.minilpa.model.LPACIO
 import moe.sekiu.minilpa.model.Notification
 import moe.sekiu.minilpa.model.Profile
 import moe.sekiu.minilpa.model.RemoteCard
-import moe.sekiu.minilpa.receive
-import moe.sekiu.minilpa.send
-import moe.sekiu.minilpa.model.WSIO
-import moe.sekiu.minilpa.model.WSIO.Type.ERROR
-import moe.sekiu.minilpa.model.WSIO.Type.EXECUTE
-import moe.sekiu.minilpa.model.WSIO.Type.PAIR
+import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope
+import moe.sekiu.minilpa.remote.protocol.RemoteProtocol
+import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope.Type.ERROR
+import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope.Type.EXECUTE
+import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope.Type.PAIR
 
 internal class RemoteLPAErrorException(val data : JsonElement) : IllegalStateException("Remote LPA reported an error")
 
@@ -48,8 +45,8 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         check(client == null && !closed) { "Remote LPA connection has already been initialized or closed" }
         val httpClient = HttpClient {
             install(HttpTimeout) {
-                connectTimeoutMillis = 10_000
-                requestTimeoutMillis = 15_000
+                connectTimeoutMillis = RemoteProtocol.CONNECT_TIMEOUT_MILLIS
+                requestTimeoutMillis = RemoteProtocol.REQUEST_TIMEOUT_MILLIS
             }
             install(WebSockets) { pingIntervalMillis = 20_000 }
         }
@@ -58,13 +55,15 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         {
             val session = httpClient.webSocketSession(remoteCard.webSocketUrl)
             wsSession = session
-            session.outgoing.send(WSIO(PAIR, JsonPrimitive(10)))
+            session.outgoing.send(Frame.Text(RemoteProtocol.encode(RemoteProtocol.pairRequest())))
             receiverJob = receiverScope.launch {
                 try
                 {
                     while (true)
                     {
-                        val wsio = session.incoming.receive<WSIO>() ?: continue
+                        val frame = session.incoming.receive()
+                        if (frame !is Frame.Text) continue
+                        val wsio = RemoteProtocol.decode(frame.readText())
                         when(wsio.type)
                         {
                             PAIR -> Unit
@@ -95,13 +94,13 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
 
     private suspend fun execute(vararg commands : String) : LPACIO.Payload.LPA
     {
-        val request = WSIO(EXECUTE, JsonArray(commands.map { JsonPrimitive(it) }))
+        val request = RemoteProtocol.executeRequest(*commands)
         val result = waiting.register(request.id)
         try
         {
             val session = wsSession ?: throw IllegalStateException("Remote LPA connection is not initialized")
-            session.outgoing.send(request)
-            return withTimeout(REQUEST_TIMEOUT_MILLIS) { result.await() }.payload.lpa.assertSuccess()
+            session.outgoing.send(Frame.Text(RemoteProtocol.encode(request)))
+            return withTimeout(RemoteProtocol.REQUEST_TIMEOUT_MILLIS) { result.await() }.payload.lpa.assertSuccess()
         } finally
         {
             waiting.remove(request.id, result)
@@ -149,10 +148,5 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         wsSession = null
         client?.close()
         client = null
-    }
-
-    private companion object
-    {
-        const val REQUEST_TIMEOUT_MILLIS = 15_000L
     }
 }

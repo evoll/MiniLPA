@@ -28,7 +28,7 @@ The APK output is under `android-client/build/outputs/apk/debug/`. CI builds and
 
 ## Next milestones
 
-1. Extract and share the remote protocol implementation between desktop and Android clients.
+1. Add transport-level validation for the shared remote protocol module.
 2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Define a reader interface for Android OMAPI/UICC, USB CCID, BLE hardware, and eSIM MiniLPA Remote. Verify each adapter's permissions, hardware requirements, and protocol before selecting implementation targets.
 3. Add profile download and notification handling, including a safe activation flow that distinguishes rejecting a download from postponing it; carrier behavior for postponement varies.
 4. Design authenticated pairing and server authorization with the remote service before enabling any public deployment.

@@ -20,4 +20,5 @@ pluginManagement {
 rootProject.name = "eSIM-MiniLPA"
 
 include(":android-client")
+include(":remote-protocol")
 

@@ -54,7 +54,7 @@ Do not copy an adapter implementation until its dependency and license boundary 
 
 ## Implementation order
 
-1. Extract the current `/MiniLPA/` envelope and timeout behavior into a reusable protocol module and add transport-level tests.
+1. Add transport-level validation for the shared `/MiniLPA/` protocol module.
 2. Add a backend/reader selector to the main app and keep Remote as a toggleable option.
 3. Prototype USB CCID with one documented adapter and one external eUICC; test USB permission lifecycle, APDU round trips, cancellation, and unplug/replug.
 4. Prototype OMAPI separately on a device with a known accessible eUICC and record signing/ARA-M constraints. Do not make it a dependency for Remote or USB.

@@ -2,6 +2,8 @@
 
 This document records the client protocol implemented by eSIM MiniLPA. The compatible server and deployment package are still in development.
 
+The `/MiniLPA/` path, message envelope, pair marker, and timeout values are defined in the shared `remote-protocol` Gradle module, used by both the desktop and Android clients.
+
 [Русская версия](remote-protocol_ru.md)
 
 ## Connection

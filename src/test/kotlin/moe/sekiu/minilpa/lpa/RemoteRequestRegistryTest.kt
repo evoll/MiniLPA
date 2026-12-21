@@ -6,18 +6,17 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.uuid.Uuid
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import moe.sekiu.minilpa.model.LPACIO
 
-@OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 class RemoteRequestRegistryTest
 {
     @Test
     fun responseCanArriveImmediatelyAfterRegistration() = runBlocking {
         val registry = RemoteRequestRegistry()
-        val id = Uuid.random()
+        val id = UUID.randomUUID().toString()
         val request = registry.register(id)
         val response = LPACIO(LPACIO.Type.LPA, LPACIO.Payload.LPA(0, "OK", JsonNull))
 
@@ -29,14 +28,14 @@ class RemoteRequestRegistryTest
     fun remoteErrorFailsOnlyTheMatchingRequest()
     {
         val registry = RemoteRequestRegistry()
-        val failedId = Uuid.random()
-        val otherId = Uuid.random()
+        val failedId = UUID.randomUUID().toString()
+        val otherId = UUID.randomUUID().toString()
         val failedRequest = registry.register(failedId)
         val otherRequest = registry.register(otherId)
         val error = RemoteLPAErrorException(JsonNull)
 
         assertTrue(registry.fail(failedId, error))
-        assertFalse(registry.fail(Uuid.random(), error))
+        assertFalse(registry.fail(UUID.randomUUID().toString(), error))
         val thrown = assertFailsWith<RemoteLPAErrorException> { runBlocking { failedRequest.await() } }
         assertSame(error, thrown)
 
@@ -49,13 +48,13 @@ class RemoteRequestRegistryTest
     fun closedRegistryFailsPendingAndRejectsNewRequests()
     {
         val registry = RemoteRequestRegistry()
-        val request = registry.register(Uuid.random())
+        val request = registry.register(UUID.randomUUID().toString())
         val cause = IllegalStateException("connection closed")
 
         registry.failAll(cause)
 
         val thrown = assertFailsWith<IllegalStateException> { runBlocking { request.await() } }
         assertEquals(cause.message, thrown.message)
-        assertFailsWith<IllegalStateException> { registry.register(Uuid.random()) }
+        assertFailsWith<IllegalStateException> { registry.register(UUID.randomUUID().toString()) }
     }
 }

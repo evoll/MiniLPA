@@ -9,25 +9,21 @@ import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope
+import moe.sekiu.minilpa.remote.protocol.RemoteProtocol
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.cancel
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.UUID
 
 internal class RemoteClient : AutoCloseable {
-    private val json = Json { ignoreUnknownKeys = true }
     private val requestMutex = Mutex()
     private val http = HttpClient(CIO) {
-        install(HttpTimeout) { connectTimeoutMillis = 10_000 }
+        install(HttpTimeout) { connectTimeoutMillis = RemoteProtocol.CONNECT_TIMEOUT_MILLIS }
         install(WebSockets) { pingIntervalMillis = 20_000 }
     }
     private var session: DefaultClientWebSocketSession? = null
@@ -40,9 +36,9 @@ internal class RemoteClient : AutoCloseable {
             "Enter a host name or IP address without a URL path"
         }
         val formattedHost = if (':' in host && !host.startsWith("[")) "[$host]" else host
-        val candidate = http.webSocketSession("wss://$formattedHost:$port/MiniLPA/")
+        val candidate = http.webSocketSession("wss://$formattedHost:$port${RemoteProtocol.WEBSOCKET_PATH}")
         try {
-            candidate.outgoing.send(Frame.Text(json.encodeToString(Envelope("pair", JsonPrimitive(10)))))
+            candidate.outgoing.send(Frame.Text(RemoteProtocol.encode(RemoteProtocol.pairRequest())))
             val old = session
             session = candidate
             old?.close()
@@ -56,18 +52,18 @@ internal class RemoteClient : AutoCloseable {
 
     suspend fun command(vararg args: String): JsonElement = requestMutex.withLock {
         val active = session ?: error("Not connected")
-        val requestId = UUID.randomUUID().toString()
+        val request = RemoteProtocol.executeRequest(*args)
         try {
-            active.outgoing.send(Frame.Text(json.encodeToString(Envelope("execute", json.encodeToJsonElement(args.toList()), requestId))))
-            withTimeout(15_000) {
+            active.outgoing.send(Frame.Text(RemoteProtocol.encode(request)))
+            withTimeout(RemoteProtocol.REQUEST_TIMEOUT_MILLIS) {
                 while (true) {
                     val frame = active.incoming.receive()
                     if (frame !is Frame.Text) continue
-                    val response = json.decodeFromString<Envelope>(frame.readText())
-                    if (response.type == "error" && response.id == requestId) {
+                    val response = RemoteProtocol.decode(frame.readText())
+                    if (response.type == RemoteEnvelope.Type.ERROR && response.id == request.id) {
                         throw RemoteOperationException(response.data.toString())
                     }
-                    if (response.type == "execute" && response.id == requestId) {
+                    if (response.type == RemoteEnvelope.Type.EXECUTE && response.id == request.id) {
                         val payload = response.data.jsonObject["payload"]?.jsonObject
                         val code = payload?.get("code")?.jsonPrimitive?.content
                         if (code != null && code != "0") {
@@ -102,6 +98,4 @@ internal class RemoteClient : AutoCloseable {
 
     private class RemoteOperationException(message: String) : IllegalStateException(message)
 
-    @Serializable
-    private data class Envelope(val type: String, val data: JsonElement, val id: String = UUID.randomUUID().toString())
 }

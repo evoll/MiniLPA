@@ -49,6 +49,7 @@ repositories {
 }
 
 dependencies {
+    implementation(project(":remote-protocol"))
     implementation("com.formdev:flatlaf:3.8")
     implementation("com.formdev:flatlaf-extras:3.8")
     implementation("com.formdev:flatlaf-intellij-themes:3.8")
