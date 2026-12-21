@@ -124,6 +124,7 @@ data class Language @JvmOverloads constructor(
     val `remote-use-tls` : String = "Use TLS (recommended)",
     val `remote-connect` : String = "Connect",
     val `remote-connected` : String = "Connected",
+    val `remote-not-connected` : String = "Not connected; the local backend remains active",
     val `remote-connection-failed` : String = "Connection failed: %s",
     val `remote-startup-failed` : String = "Remote endpoint could not be connected; the local backend is active. %s",
     val `lpac-version` : String = "lpac Version: %s",

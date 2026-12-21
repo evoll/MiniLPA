@@ -202,7 +202,9 @@ class SettingPanel : MiniPanel()
                 val host = JTextField(setting.remoteLpa.host, 20)
                 val port = JSpinner(SpinnerNumberModel(setting.remoteLpa.port, 1, 65535, 1))
                 val useTls = JCheckBox(language.`remote-use-tls`, setting.remoteLpa.useTls)
-                val status = JLabel(if (BackendRuntime.isRemoteActive()) language.`remote-connected` else " ")
+                val status = JLabel(
+                    if (BackendRuntime.isRemoteActive()) language.`remote-connected` else language.`remote-not-connected`
+                )
                 val connect = JButton(language.`remote-connect`).noFocus()
 
                 init
