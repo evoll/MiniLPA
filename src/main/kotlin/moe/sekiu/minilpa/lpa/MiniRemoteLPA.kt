@@ -6,6 +6,9 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -27,48 +30,62 @@ import moe.sekiu.minilpa.model.WSIO.Type.ERROR
 import moe.sekiu.minilpa.model.WSIO.Type.EXECUTE
 import moe.sekiu.minilpa.model.WSIO.Type.PAIR
 
-suspend fun main()
-{
-    MiniRemoteLPA().setup()
-}
-
 internal class RemoteLPAErrorException(val data : JsonElement) : IllegalStateException("Remote LPA reported an error")
 
-class MiniRemoteLPA : LPABackend<RemoteCard>
+class MiniRemoteLPA(private val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 8080)) : LPABackend<RemoteCard>, AutoCloseable
 {
-    lateinit var wsSession : WebSocketSession
+    private var client : HttpClient? = null
+    private var wsSession : WebSocketSession? = null
+    private var receiverJob : Job? = null
+    private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val waiting = RemoteRequestRegistry()
+    private var closed = false
 
     suspend fun setup()
     {
-        wsSession = HttpClient { install(WebSockets) }.webSocketSession(host = "127.0.0.1", port = 8080, path = "/MiniLPA/")
-        wsSession.outgoing.send(WSIO(PAIR, JsonPrimitive(10)))
-        CoroutineScope(Dispatchers.IO).launch {
-            try
-            {
-                while (true)
+        check(client == null && !closed) { "Remote LPA connection has already been initialized or closed" }
+        val httpClient = HttpClient { install(WebSockets) }
+        client = httpClient
+        try
+        {
+            val session = httpClient.webSocketSession(
+                host = remoteCard.host,
+                port = remoteCard.port,
+                path = "/MiniLPA/"
+            )
+            wsSession = session
+            session.outgoing.send(WSIO(PAIR, JsonPrimitive(10)))
+            receiverJob = receiverScope.launch {
+                try
                 {
-                    val wsio = wsSession.incoming.receive<WSIO>() ?: continue
-                    when(wsio.type)
+                    while (true)
                     {
-                        PAIR -> Unit
-                        EXECUTE -> {
-                            val lpacio = json.decodeFromJsonElement<LPACIO>(wsio.data)
-                            waiting.complete(wsio.id, lpacio)
+                        val wsio = session.incoming.receive<WSIO>() ?: continue
+                        when(wsio.type)
+                        {
+                            PAIR -> Unit
+                            EXECUTE -> {
+                                val lpacio = json.decodeFromJsonElement<LPACIO>(wsio.data)
+                                waiting.complete(wsio.id, lpacio)
+                            }
+                            ERROR -> waiting.fail(wsio.id, RemoteLPAErrorException(wsio.data))
                         }
-                        ERROR -> waiting.fail(wsio.id, RemoteLPAErrorException(wsio.data))
                     }
+                } catch (ex : CancellationException)
+                {
+                    throw ex
+                } catch (_ : Exception)
+                {
+                    waiting.failAll(IllegalStateException("Remote LPA protocol failure"))
+                } finally
+                {
+                    waiting.failAll(IllegalStateException("Remote LPA connection closed"))
                 }
-            } catch (ex : CancellationException)
-            {
-                throw ex
-            } catch (_ : Exception)
-            {
-                waiting.failAll(IllegalStateException("Remote LPA protocol failure"))
-            } finally
-            {
-                waiting.failAll(IllegalStateException("Remote LPA connection closed"))
             }
+        } catch (th : Throwable)
+        {
+            close()
+            throw th
         }
     }
 
@@ -78,7 +95,8 @@ class MiniRemoteLPA : LPABackend<RemoteCard>
         val result = waiting.register(request.id)
         try
         {
-            wsSession.outgoing.send(request)
+            val session = wsSession ?: throw IllegalStateException("Remote LPA connection is not initialized")
+            session.outgoing.send(request)
             return result.await().payload.lpa.assertSuccess()
         } finally
         {
@@ -115,4 +133,17 @@ class MiniRemoteLPA : LPABackend<RemoteCard>
     override suspend fun setDefaultSMDPAddress(address : String) = execute("chip", "defaultsmdp", address).drop()
 
     override suspend fun getVersion() : String = decode(execute("version").data)
+
+    override fun close()
+    {
+        if (closed) return
+        closed = true
+        receiverJob?.cancel()
+        receiverJob = null
+        receiverScope.cancel()
+        waiting.failAll(IllegalStateException("Remote LPA connection closed by client"))
+        wsSession = null
+        client?.close()
+        client = null
+    }
 }
