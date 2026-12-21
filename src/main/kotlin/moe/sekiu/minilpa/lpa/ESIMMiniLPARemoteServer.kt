@@ -10,6 +10,7 @@ import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
+import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import io.ktor.websocket.send
 import java.security.MessageDigest
@@ -47,8 +48,6 @@ object ESIMMiniLPARemoteServer : AutoCloseable
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes)
         val candidate = embeddedServer(CIO, host = "127.0.0.1", port = port) {
             install(WebSockets) {
-                pingIntervalMillis = 20_000
-                timeoutMillis = 20_000
                 maxFrameSize = MAX_FRAME_SIZE
             }
             routing {
@@ -59,7 +58,7 @@ object ESIMMiniLPARemoteServer : AutoCloseable
         }
         candidate.start(wait = false)
         activeToken = token
-        engine = candidate
+        engine = candidate.engine
         token
     }
 
