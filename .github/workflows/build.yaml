@@ -24,10 +24,10 @@ jobs:
           - { label: macos-latest,   os: macOS,   arch: aarch64, type: app-image }
     steps:
       - name: Checkout eSIM MiniLPA
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
@@ -46,7 +46,7 @@ jobs:
           "SHORT_COMMIT_ID=$($Env:GITHUB_SHA.Substring(0, 7))" | Out-File -FilePath $Env:GITHUB_ENV -Append
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: eSIM-MiniLPA-${{ env.SHORT_COMMIT_ID }}-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.type }}
           path: |
@@ -64,10 +64,10 @@ jobs:
           - arch: x86_64
     steps:
       - name: Checkout MiniLPA
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout JetBrains Setup
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ShiinaSekiu/github-actions-jbr-setup
           ref: jdk
@@ -90,7 +90,7 @@ jobs:
           "SHORT_COMMIT_ID=$($Env:GITHUB_SHA.Substring(0, 7))" | Out-File -FilePath $Env:GITHUB_ENV -Append
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: MiniLPA-${{ env.SHORT_COMMIT_ID }}-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.type }}${{ matrix.wayland && '-Wayland' || '' }}
           path: |
@@ -100,10 +100,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout MiniLPA
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
@@ -122,7 +122,7 @@ jobs:
           "SHORT_COMMIT_ID=$($Env:GITHUB_SHA.Substring(0, 7))" | Out-File -FilePath $Env:GITHUB_ENV -Append
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: MiniLPA-${{ env.SHORT_COMMIT_ID }}-standalone-jar
           path: |
@@ -136,20 +136,20 @@ jobs:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
     steps:
       - name: Checkout Scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         if: env.TELEGRAM_TOKEN != ''
         with:
           sparse-checkout: scripts
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         if: env.TELEGRAM_TOKEN != ''
         with:
           python-version: 'pypy3.10'
           cache: 'pip'
 
       - name: Download Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         if: env.TELEGRAM_TOKEN != ''
         with:
           merge-multiple: true
@@ -170,20 +170,20 @@ jobs:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
     steps:
       - name: Checkout Scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         if: env.TELEGRAM_TOKEN != ''
         with:
           sparse-checkout: scripts
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         if: env.TELEGRAM_TOKEN != ''
         with:
           python-version: 'pypy3.10'
           cache: 'pip'
 
       - name: Download Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         if: env.TELEGRAM_TOKEN != ''
         with:
           merge-multiple: true
@@ -204,7 +204,7 @@ jobs:
       contents: write
     steps:
       - name: Download Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           merge-multiple: true
 
