@@ -132,7 +132,7 @@ scripts/Build.ps1
 ```
 
 ## Todo List
-- [ ] MiniRemoteLPA
+- [ ] eSIM MiniLPA Remote — remote service and connection setup
 - [x] Camera scanning
 
 ## Feedback

@@ -83,6 +83,8 @@ data class Setting(
         @SerialName("remote_lpa")
         RemoteLPA
         {
+            override fun toString() = "eSIM MiniLPA Remote"
+
             override fun onOperationButtonAction(event : ActionEvent)
             {
 
