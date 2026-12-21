@@ -9,7 +9,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Stores the remote host and port on the device.
 - Uses the eSIM MiniLPA project logo for the Android adaptive launcher icon.
 - Keeps Remote as an optional backend that can be enabled or disabled in the main app.
-- Connects over WSS, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt or explicit disconnect.
+- Connects over WSS, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.

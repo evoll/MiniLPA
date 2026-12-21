@@ -86,6 +86,17 @@ private fun MainAppScreen(
     var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
     var queryError by rememberSaveable { mutableStateOf("") }
 
+    fun applyConnectionState(isConnected: Boolean) {
+        connected = isConnected
+        if (!isConnected) {
+            version = ""
+            chipEid = ""
+            profiles = emptyList()
+            profileFilter = ""
+            pendingProfileAction = null
+        }
+    }
+
     DisposableEffect(client) { onDispose { client.close() } }
 
     Column(
@@ -231,7 +242,7 @@ private fun MainAppScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = connected && !busy, onClick = {
                         runCommand(
-                            client, scope, { busy = it }, { connected = it },
+                            client, scope, { busy = it }, { applyConnectionState(it) },
                             if (russian) "Не удалось получить сведения о чипе" else "Could not read chip information",
                             { queryError = it },
                             "chip", "info",
@@ -242,7 +253,7 @@ private fun MainAppScreen(
                     }
                     OutlinedButton(enabled = connected && !busy, onClick = {
                         runCommand(
-                            client, scope, { busy = it }, { connected = it },
+                            client, scope, { busy = it }, { applyConnectionState(it) },
                             if (russian) "Не удалось получить список профилей" else "Could not read profiles",
                             { queryError = it },
                             "profile", "list",
@@ -333,7 +344,7 @@ private fun MainAppScreen(
                             profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
                             queryError = ""
                         } catch (failure: Exception) {
-                            connected = client.isConnected
+                            applyConnectionState(client.isConnected)
                             queryError = (if (russian) "Не удалось изменить профиль" else "Could not change profile") +
                                 ": ${failure.message ?: failure::class.simpleName}"
                         } finally {
