@@ -76,11 +76,11 @@ private fun MainAppScreen(
     var host by rememberSaveable { mutableStateOf(initialHost) }
     var port by rememberSaveable { mutableStateOf(initialPort) }
     var remoteEnabled by rememberSaveable { mutableStateOf(initialRemoteEnabled) }
-    var connected by rememberSaveable { mutableStateOf(false) }
+    var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var message by rememberSaveable { mutableStateOf(if (russian) "Не подключено" else "Not connected") }
-    var version by rememberSaveable { mutableStateOf("") }
-    var chipEid by rememberSaveable { mutableStateOf("") }
+    var message by remember { mutableStateOf(if (russian) "Не подключено" else "Not connected") }
+    var version by remember { mutableStateOf("") }
+    var chipEid by remember { mutableStateOf("") }
     var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
     var profileFilter by rememberSaveable { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
