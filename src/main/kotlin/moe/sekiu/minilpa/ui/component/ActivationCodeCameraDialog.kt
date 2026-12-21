@@ -77,7 +77,7 @@ internal class ActivationCodeCameraDialog(
             webcam.viewSizes
                 .minByOrNull { kotlin.math.abs(it.width - 640) + kotlin.math.abs(it.height - 480) }
                 ?.let { webcam.viewSize = it }
-            webcam.open()
+            check(webcam.open()) { "Could not open camera" }
 
             while (scanning.get())
             {
