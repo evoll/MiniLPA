@@ -20,10 +20,13 @@ import java.util.function.Function
 import java.util.zip.ZipInputStream
 import javax.swing.SwingUtilities
 import javax.swing.UIManager
+import javax.swing.JOptionPane
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import moe.sekiu.minilpa.lpa.LPABackend
 import moe.sekiu.minilpa.lpa.LPACExecutor
+import moe.sekiu.minilpa.lpa.BackendRuntime
 import moe.sekiu.minilpa.model.Language
 import moe.sekiu.minilpa.model.Manifest
 import moe.sekiu.minilpa.model.Setting
@@ -67,8 +70,28 @@ fun main()
         setupTheme()
         setupIconColorFilter()
         backend = LPACExecutor()
+        var remoteConnectionError : Throwable? = null
+        if (setting.backend == Setting.Backend.RemoteLPA)
+        {
+            try { runBlocking { BackendRuntime.connectSavedRemote() } }
+            catch (th : Throwable)
+            {
+                remoteConnectionError = th
+                BackendRuntime.useLocal()
+                setting.update { backend = Setting.Backend.LPACExecutor }
+            }
+        }
         MainFrame()
         mainFrame.isVisible = true
+        Runtime.getRuntime().addShutdownHook(Thread { BackendRuntime.close() })
+        remoteConnectionError?.let {
+            JOptionPane.showMessageDialog(
+                mainFrame,
+                language.`remote-startup-failed`.format(it.message ?: it::class.simpleName),
+                language.`operation-failed-title`,
+                JOptionPane.WARNING_MESSAGE
+            )
+        }
     } catch (th : Throwable) { log.error("We have encountered an error", th) }
 }
 

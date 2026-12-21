@@ -34,6 +34,8 @@ data class Setting(
     val lpac : Lpac = Lpac(),
     val `notification-behavior` : NotificationBehavior = NotificationBehavior(),
     var `show-details` : Boolean = true,
+    var backend : Backend = Backend.LPACExecutor,
+    val remoteLpa : RemoteLpa = RemoteLpa(),
 
     var `lpac-build-time` : Long = 0,
     var `euicc-info-update-time` : Long = 0,
@@ -54,13 +56,6 @@ data class Setting(
         SYSTEM { override fun toString() = language.system },
         DISABLED { override fun toString() = language.disabled }
     }
-
-    var backend : Backend = Backend.LPACExecutor
-        set(value)
-        {
-            value.updateOperationButtonAppearances()
-            field = value
-        }
 
     @Serializable
     enum class Backend()
@@ -87,17 +82,35 @@ data class Setting(
 
             override fun onOperationButtonAction(event : ActionEvent)
             {
-
+                LocalProfileAssistant.refreshDeviceData()
             }
 
             override fun updateOperationButtonAppearances()
             {
-
+                for (button in MiniToolBar.devicesOperations) with(button)
+                {
+                    icon = FlatSVGIcon("icons/refresh.svg", MiniToolBar.referenceSize - 4, MiniToolBar.referenceSize - 4)
+                    toolTipText = language.`refresh-devices`
+                }
             }
         };
 
         abstract fun onOperationButtonAction(event : ActionEvent)
         abstract fun updateOperationButtonAppearances()
+    }
+
+    @Serializable
+    data class RemoteLpa(
+        var host : String = "127.0.0.1",
+        var port : Int = 8080,
+        var useTls : Boolean = true
+    )
+    {
+        init
+        {
+            require(host.isNotBlank()) { "Remote LPA host must not be blank" }
+            require(port in 1..65535) { "Remote LPA port must be between 1 and 65535" }
+        }
     }
 
     @Serializable

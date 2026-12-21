@@ -1,6 +1,7 @@
 package moe.sekiu.minilpa.lpa
 
 import io.ktor.client.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
@@ -32,7 +33,7 @@ import moe.sekiu.minilpa.model.WSIO.Type.PAIR
 
 internal class RemoteLPAErrorException(val data : JsonElement) : IllegalStateException("Remote LPA reported an error")
 
-class MiniRemoteLPA(private val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 8080)) : LPABackend<RemoteCard>, AutoCloseable
+class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 8080)) : LPABackend<RemoteCard>, AutoCloseable
 {
     private var client : HttpClient? = null
     private var wsSession : WebSocketSession? = null
@@ -44,15 +45,17 @@ class MiniRemoteLPA(private val remoteCard : RemoteCard = RemoteCard("127.0.0.1"
     suspend fun setup()
     {
         check(client == null && !closed) { "Remote LPA connection has already been initialized or closed" }
-        val httpClient = HttpClient { install(WebSockets) }
+        val httpClient = HttpClient {
+            install(HttpTimeout) {
+                connectTimeoutMillis = 10_000
+                requestTimeoutMillis = 15_000
+            }
+            install(WebSockets) { pingIntervalMillis = 20_000 }
+        }
         client = httpClient
         try
         {
-            val session = httpClient.webSocketSession(
-                host = remoteCard.host,
-                port = remoteCard.port,
-                path = "/MiniLPA/"
-            )
+            val session = httpClient.webSocketSession(remoteCard.webSocketUrl)
             wsSession = session
             session.outgoing.send(WSIO(PAIR, JsonPrimitive(10)))
             receiverJob = receiverScope.launch {
