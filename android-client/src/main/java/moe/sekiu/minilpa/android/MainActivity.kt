@@ -1,0 +1,275 @@
+package moe.sekiu.minilpa.android
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.Locale
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val preferences = getSharedPreferences("remote-endpoint", MODE_PRIVATE)
+        setContent {
+            MaterialTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    MainAppScreen(
+                        initialHost = preferences.getString("host", "") ?: "",
+                        initialPort = preferences.getInt("port", 443).toString(),
+                        initialRemoteEnabled = preferences.getBoolean("remote-enabled", false),
+                        saveEndpoint = { host, port ->
+                            preferences.edit().putString("host", host).putInt("port", port).apply()
+                        },
+                        saveRemoteEnabled = { enabled -> preferences.edit().putBoolean("remote-enabled", enabled).apply() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainAppScreen(
+    initialHost: String,
+    initialPort: String,
+    initialRemoteEnabled: Boolean,
+    saveEndpoint: (String, Int) -> Unit,
+    saveRemoteEnabled: (Boolean) -> Unit
+) {
+    val russian = remember { Locale.getDefault().language == "ru" }
+    val client = remember { RemoteClient() }
+    val scope = rememberCoroutineScope()
+    var host by rememberSaveable { mutableStateOf(initialHost) }
+    var port by rememberSaveable { mutableStateOf(initialPort) }
+    var remoteEnabled by rememberSaveable { mutableStateOf(initialRemoteEnabled) }
+    var connected by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by rememberSaveable { mutableStateOf(if (russian) "Не подключено" else "Not connected") }
+    var version by rememberSaveable { mutableStateOf("") }
+    var chipEid by rememberSaveable { mutableStateOf("") }
+    var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
+    var queryError by rememberSaveable { mutableStateOf("") }
+
+    DisposableEffect(client) { onDispose { client.close() } }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text("eSIM MiniLPA", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(
+            if (russian) "Управление eSIM-профилями с локальным или удалённым backend."
+            else "Manage eSIM profiles through a local or remote backend."
+        )
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (russian) "Backend" else "Backend", style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(if (russian) "Включить удалённый backend" else "Enable remote backend")
+                        Text(
+                            if (russian) "Remote — дополнительная функция основного приложения eSIM MiniLPA."
+                            else "Remote is an optional feature in the main eSIM MiniLPA app.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Switch(
+                        checked = remoteEnabled,
+                        onCheckedChange = {
+                            remoteEnabled = it
+                            connected = false
+                            version = ""
+                            chipEid = ""
+                            profiles = emptyList()
+                            queryError = ""
+                            client.disconnect()
+                            saveRemoteEnabled(it)
+                        },
+                        enabled = !busy
+                    )
+                }
+                if (!remoteEnabled) {
+                    Text(
+                        if (russian) "Выбран локальный режим. Локальная работа с eUICC на Android ещё разрабатывается."
+                        else "Local mode is selected. Android local eUICC support is still in development."
+                    )
+                }
+                if (remoteEnabled) {
+                    Text(if (russian) "Удалённая служба" else "Remote service", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = { Text(if (russian) "Имя узла или IP-адрес" else "Host name or IP address") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                    label = { Text(if (russian) "Порт" else "Port") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(if (russian) "TLS включён. Подключение использует WSS." else "TLS is enabled. Connections use WSS.")
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        val numericPort = port.toIntOrNull()
+                        if (numericPort == null || numericPort !in 1..65535) {
+                            message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
+                            return@Button
+                        }
+                        busy = true
+                        message = if (russian) "Подключение…" else "Connecting…"
+                        scope.launch {
+                            try {
+                                version = client.connect(host, numericPort)
+                                connected = true
+                                message = if (russian) "Подключено" else "Connected"
+                                chipEid = ""
+                                profiles = emptyList()
+                                queryError = ""
+                                saveEndpoint(host.trim(), numericPort)
+                            } catch (failure: Exception) {
+                                connected = false
+                                message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
+                                    (failure.message ?: failure::class.simpleName)
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                ) { Text(if (russian) "Подключить" else "Connect") }
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+                if (connected && version.isNotBlank()) {
+                    Text((if (russian) "Версия LPAC: " else "LPAC version: ") + version)
+                }
+                }
+            }
+        }
+
+        if (remoteEnabled) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (russian) "Проверка соединения" else "Connection check", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (russian) "Показывает ответ удалённой службы для чтения сведений чипа и списка профилей."
+                    else "Read chip information and the profile list returned by the remote service."
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = connected && !busy, onClick = {
+                        runCommand(
+                            client, scope, { busy = it }, { connected = it },
+                            if (russian) "Не удалось получить сведения о чипе" else "Could not read chip information",
+                            { queryError = it },
+                            "chip", "info",
+                            onSuccess = { data -> chipEid = data.jsonObject["eidValue"]?.jsonPrimitive?.content.orEmpty() },
+                        )
+                    }) {
+                        Text(if (russian) "Чип" else "Chip")
+                    }
+                    OutlinedButton(enabled = connected && !busy, onClick = {
+                        runCommand(
+                            client, scope, { busy = it }, { connected = it },
+                            if (russian) "Не удалось получить список профилей" else "Could not read profiles",
+                            { queryError = it },
+                            "profile", "list",
+                            onSuccess = { data ->
+                                profiles = runCatching { Json.decodeFromJsonElement<List<RemoteProfile>>(data) }
+                                    .getOrDefault(emptyList())
+                                queryError = if (profiles.isEmpty()) {
+                                    if (russian) "Список профилей пуст или формат ответа неизвестен" else "Profile list is empty or has an unknown response format"
+                                } else ""
+                            }
+                        )
+                    }) {
+                        Text(if (russian) "Профили" else "Profiles")
+                    }
+                }
+                if (chipEid.isNotBlank()) {
+                    Text("EID ••••${chipEid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
+                }
+                profiles.forEach { profile ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(profile.displayName, style = MaterialTheme.typography.titleSmall)
+                            Text(if (profile.isEnabled) {
+                                if (russian) "Включён" else "Enabled"
+                            } else {
+                                if (russian) "Выключен" else "Disabled"
+                            })
+                            Text("ICCID ••••${profile.iccid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                if (queryError.isNotBlank()) {
+                    Text(queryError, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+        Text(
+            if (russian) "Удалённая служба должна поддерживать протокол eSIM MiniLPA Remote. Не отправляйте коды активации недоверенному серверу."
+            else "The remote service must support the eSIM MiniLPA Remote protocol. Do not send activation codes to an untrusted server.",
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+private fun runCommand(
+    client: RemoteClient,
+    scope: kotlinx.coroutines.CoroutineScope,
+    setBusy: (Boolean) -> Unit,
+    setConnected: (Boolean) -> Unit,
+    failurePrefix: String,
+    setError: (String) -> Unit,
+    vararg command: String,
+    onSuccess: (JsonElement) -> Unit
+) {
+    setBusy(true)
+    scope.launch {
+        try {
+            setError("")
+            onSuccess(client.command(*command))
+        } catch (failure: Exception) {
+            setConnected(client.isConnected)
+            setError("$failurePrefix: ${failure.message ?: failure::class.simpleName}")
+        } finally {
+            setBusy(false)
+        }
+    }
+}

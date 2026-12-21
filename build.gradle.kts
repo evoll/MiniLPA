@@ -33,6 +33,8 @@ plugins {
     kotlin("plugin.serialization") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
     id("io.ktor.plugin") version "3.6.3"
+    id("com.android.application") version "9.4.0" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
     id("org.panteleyev.jpackageplugin") version "2.1.0"
     id("com.github.gmazzo.buildconfig") version "6.1.2"
     id("com.github.ben-manes.versions") version "0.66.0"

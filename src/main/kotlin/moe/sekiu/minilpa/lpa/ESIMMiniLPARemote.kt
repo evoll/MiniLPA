@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -100,7 +101,7 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         {
             val session = wsSession ?: throw IllegalStateException("Remote LPA connection is not initialized")
             session.outgoing.send(request)
-            return result.await().payload.lpa.assertSuccess()
+            return withTimeout(REQUEST_TIMEOUT_MILLIS) { result.await() }.payload.lpa.assertSuccess()
         } finally
         {
             waiting.remove(request.id, result)
@@ -148,5 +149,10 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         wsSession = null
         client?.close()
         client = null
+    }
+
+    private companion object
+    {
+        const val REQUEST_TIMEOUT_MILLIS = 15_000L
     }
 }

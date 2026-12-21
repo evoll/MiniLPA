@@ -30,6 +30,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-37"
+
       - name: Prepare isolated packaging resources
         shell: bash
         run: |
