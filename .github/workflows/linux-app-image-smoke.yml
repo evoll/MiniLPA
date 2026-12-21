@@ -34,7 +34,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-37"
+        run: sdkmanager "platforms;android-37.2"
 
       - name: Prepare isolated packaging resources
         shell: bash
