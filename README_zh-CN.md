@@ -112,7 +112,7 @@ scripts/Build.ps1
 ```
 
 ## 待办事项清单
-- [ ] MiniRemoteLPA
+- [ ] eSIM MiniLPA Remote — 远程服务与连接设置
 - [x] 摄像头扫描
 
 ## 反馈
