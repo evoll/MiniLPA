@@ -24,7 +24,7 @@ The desktop client can save a remote endpoint and connect to a compatible MiniLP
 
 The remote service itself and its deployment package are still in development. A compatible endpoint is required to use this backend; no hosted service is provided by this repository. Do not expose an unencrypted `ws://` endpoint to an untrusted network.
 
-The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The first milestone covers a TLS-protected WebSocket connection, remote version check, and read-only chip/profile queries. See the [Android client notes](docs/android-client.md). It is not a release build yet.
+The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers a TLS-protected WebSocket connection, profile search, and confirmed profile enable/disable operations. Local Android eUICC readers and activation-code import remain under development. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). It is not a release build yet.
 
 ## Installation
 
@@ -59,7 +59,7 @@ bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=all test
 ## Project roadmap
 
 - Finish and document the remote service, secure deployment, and connection lifecycle.
-- Complete the Android remote client, including profile management, activation-code handling, and release packaging.
+- Complete the Android client, including local reader adapters, activation-code handling, and release packaging.
 - Validate remote profile operations against a compatible service and eUICC hardware.
 - Publish this fork to AUR and other package indexes after the ready-for-release milestone.
 - Keep desktop releases and documentation aligned with the application version.

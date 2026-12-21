@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +82,8 @@ private fun MainAppScreen(
     var version by rememberSaveable { mutableStateOf("") }
     var chipEid by rememberSaveable { mutableStateOf("") }
     var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
+    var profileFilter by rememberSaveable { mutableStateOf("") }
+    var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
     var queryError by rememberSaveable { mutableStateOf("") }
 
     DisposableEffect(client) { onDispose { client.close() } }
@@ -114,6 +118,8 @@ private fun MainAppScreen(
                             version = ""
                             chipEid = ""
                             profiles = emptyList()
+                            profileFilter = ""
+                            pendingProfileAction = null
                             queryError = ""
                             client.disconnect()
                             saveRemoteEnabled(it)
@@ -129,26 +135,26 @@ private fun MainAppScreen(
                 }
                 if (remoteEnabled) {
                     Text(if (russian) "Удалённая служба" else "Remote service", style = MaterialTheme.typography.titleSmall)
-                OutlinedTextField(
-                    value = host,
-                    onValueChange = { host = it },
-                    label = { Text(if (russian) "Имя узла или IP-адрес" else "Host name or IP address") },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = port,
-                    onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                    label = { Text(if (russian) "Порт" else "Port") },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(if (russian) "TLS включён. Подключение использует WSS." else "TLS is enabled. Connections use WSS.")
-                Button(
-                    enabled = !busy,
-                    onClick = {
+                    OutlinedTextField(
+                        value = host,
+                        onValueChange = { host = it },
+                        label = { Text(if (russian) "Имя узла или IP-адрес" else "Host name or IP address") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = port,
+                        onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                        label = { Text(if (russian) "Порт" else "Port") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(if (russian) "TLS включён. Подключение использует WSS." else "TLS is enabled. Connections use WSS.")
+                    Button(
+                        enabled = !busy,
+                        onClick = {
                         val numericPort = port.toIntOrNull()
                         if (numericPort == null || numericPort !in 1..65535) {
                             message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
@@ -173,12 +179,12 @@ private fun MainAppScreen(
                                 busy = false
                             }
                         }
+                        }
+                    ) { Text(if (russian) "Подключить" else "Connect") }
+                    Text(message, style = MaterialTheme.typography.bodyMedium)
+                    if (connected && version.isNotBlank()) {
+                        Text((if (russian) "Версия LPAC: " else "LPAC version: ") + version)
                     }
-                ) { Text(if (russian) "Подключить" else "Connect") }
-                Text(message, style = MaterialTheme.typography.bodyMedium)
-                if (connected && version.isNotBlank()) {
-                    Text((if (russian) "Версия LPAC: " else "LPAC version: ") + version)
-                }
                 }
             }
         }
@@ -220,10 +226,26 @@ private fun MainAppScreen(
                         Text(if (russian) "Профили" else "Profiles")
                     }
                 }
+                if (profiles.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = profileFilter,
+                        onValueChange = { profileFilter = it },
+                        label = { Text(if (russian) "Поиск профиля" else "Search profiles") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 if (chipEid.isNotBlank()) {
                     Text("EID ••••${chipEid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
                 }
-                profiles.forEach { profile ->
+                val visibleProfiles = profiles.filter { profile ->
+                    val filter = profileFilter.trim()
+                    filter.isEmpty() || profile.displayName.contains(filter, ignoreCase = true) ||
+                        profile.iccid.contains(filter, ignoreCase = true) ||
+                        profile.serviceProviderName.orEmpty().contains(filter, ignoreCase = true)
+                }
+                visibleProfiles.forEach { profile ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(profile.displayName, style = MaterialTheme.typography.titleSmall)
@@ -233,6 +255,15 @@ private fun MainAppScreen(
                                 if (russian) "Выключен" else "Disabled"
                             })
                             Text("ICCID ••••${profile.iccid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(enabled = !busy, onClick = { pendingProfileAction = profile }) {
+                                Text(
+                                    if (profile.isEnabled) {
+                                        if (russian) "Выключить профиль" else "Disable profile"
+                                    } else {
+                                        if (russian) "Включить профиль" else "Enable profile"
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -241,6 +272,49 @@ private fun MainAppScreen(
                 }
             }
         }
+
+    pendingProfileAction?.let { profile ->
+        val currentlyEnabled = profile.isEnabled
+        AlertDialog(
+            onDismissRequest = { if (!busy) pendingProfileAction = null },
+            title = { Text(if (russian) "Изменить состояние профиля?" else "Change profile state?") },
+            text = {
+                Text(
+                    if (currentlyEnabled) {
+                        if (russian) "Выключить профиль ${profile.displayName}? Это может повлиять на мобильную связь устройства."
+                        else "Disable ${profile.displayName}? This may affect the device's mobile connectivity."
+                    } else {
+                        if (russian) "Включить профиль ${profile.displayName}? Это может изменить используемую мобильную сеть."
+                        else "Enable ${profile.displayName}? This may change the mobile network in use."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    pendingProfileAction = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            client.command("profile", if (currentlyEnabled) "disable" else "enable", profile.iccid)
+                            profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
+                            queryError = ""
+                        } catch (failure: Exception) {
+                            connected = client.isConnected
+                            queryError = (if (russian) "Не удалось изменить профиль" else "Could not change profile") +
+                                ": ${failure.message ?: failure::class.simpleName}"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) { Text(if (currentlyEnabled) if (russian) "Выключить" else "Disable" else if (russian) "Включить" else "Enable") }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { pendingProfileAction = null }) {
+                    Text(if (russian) "Отмена" else "Cancel")
+                }
+            }
+        )
+    }
 
         Text(
             if (russian) "Удалённая служба должна поддерживать протокол eSIM MiniLPA Remote. Не отправляйте коды активации недоверенному серверу."

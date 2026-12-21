@@ -11,7 +11,7 @@ repositories {
 
 android {
     namespace = "moe.sekiu.minilpa.android"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "moe.sekiu.minilpa"
