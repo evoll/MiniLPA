@@ -152,35 +152,54 @@ private fun MainAppScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(if (russian) "TLS включён. Подключение использует WSS." else "TLS is enabled. Connections use WSS.")
-                    Button(
-                        enabled = !busy,
-                        onClick = {
-                            val numericPort = port.toIntOrNull()
-                            if (numericPort == null || numericPort !in 1..65535) {
-                                message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
-                                return@Button
-                            }
-                            busy = true
-                            message = if (russian) "Подключение…" else "Connecting…"
-                            scope.launch {
-                                try {
-                                    version = client.connect(host, numericPort)
-                                    connected = true
-                                    message = if (russian) "Подключено" else "Connected"
-                                    chipEid = ""
-                                    profiles = emptyList()
-                                    queryError = ""
-                                    saveEndpoint(host.trim(), numericPort)
-                                } catch (failure: Exception) {
-                                    connected = false
-                                    message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
-                                        (failure.message ?: failure::class.simpleName)
-                                } finally {
-                                    busy = false
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                val numericPort = port.toIntOrNull()
+                                if (numericPort == null || numericPort !in 1..65535) {
+                                    message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
+                                    return@Button
+                                }
+                                busy = true
+                                message = if (russian) "Подключение…" else "Connecting…"
+                                scope.launch {
+                                    try {
+                                        version = client.connect(host, numericPort)
+                                        connected = true
+                                        message = if (russian) "Подключено" else "Connected"
+                                        chipEid = ""
+                                        profiles = emptyList()
+                                        profileFilter = ""
+                                        queryError = ""
+                                        saveEndpoint(host.trim(), numericPort)
+                                    } catch (failure: Exception) {
+                                        connected = false
+                                        message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
+                                            (failure.message ?: failure::class.simpleName)
+                                    } finally {
+                                        busy = false
+                                    }
                                 }
                             }
+                        ) { Text(if (russian) "Подключить" else "Connect") }
+                        if (connected) {
+                            OutlinedButton(
+                                enabled = !busy,
+                                onClick = {
+                                    client.disconnect()
+                                    connected = false
+                                    version = ""
+                                    chipEid = ""
+                                    profiles = emptyList()
+                                    profileFilter = ""
+                                    pendingProfileAction = null
+                                    queryError = ""
+                                    message = if (russian) "Отключено" else "Disconnected"
+                                }
+                            ) { Text(if (russian) "Отключить" else "Disconnect") }
                         }
-                    ) { Text(if (russian) "Подключить" else "Connect") }
+                    }
                     Text(message, style = MaterialTheme.typography.bodyMedium)
                     if (connected && version.isNotBlank()) {
                         Text((if (russian) "Версия LPAC: " else "LPAC version: ") + version)
