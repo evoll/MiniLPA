@@ -18,4 +18,6 @@ internal data class RemoteProfile(
             ?: "eSIM profile"
 
     val isEnabled: Boolean get() = state.equals("enabled", ignoreCase = true)
+    val isDisabled: Boolean get() = state.equals("disabled", ignoreCase = true)
+    val canToggle: Boolean get() = isEnabled || isDisabled
 }
