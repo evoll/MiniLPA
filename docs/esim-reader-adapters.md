@@ -15,6 +15,8 @@ This review covers open-source LPAs and reader adapters relevant to a single eSI
 | [RemoCard](https://github.com/iebb/remocard) | Android companion for NekokoLPA 2 Remote OMAPI. | A candidate pattern for a companion service, but not a wire-compatible drop-in. Our product requirement remains one main app with Remote as an optional backend. |
 | [NekokoLPA features and release notes](https://lpa.nekoko.ee/en/features) | Lists USB CCID, BLE, OMAPI, remote and WebUSB SCRP/WebCard; recent notes also identify FOESIM/7eSIM BLE support and per-reader limitations. | Adapter support must be expressed as a capability matrix, with discovery, permissions, connection, card identity, APDU exchange, and disconnect behavior tested separately. |
 
+NekokoLPA also provides useful product ideas beyond connectivity: profile tags and notes, richer profile details, batch activation-code downloads with retry/export, notification processing and reminders, QR image/text import, and privacy controls for sharing the screen. These belong after the reader and profile operations are reliable; they should use the existing desktop product model where possible rather than creating a second Android-only model.
+
 ## Adapter architecture to implement
 
 Keep the Android application as one app. Put each transport behind a small reader interface, then expose only capabilities supported by the selected reader:
