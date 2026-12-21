@@ -17,7 +17,7 @@ Local Android eUICC support, profile download, notification handling, rename/del
 
 ## Build
 
-Use Java 17 or later, Gradle Wrapper, Android SDK Platform 36, and Android Gradle Plugin 9.4.0. Build the debug APK with:
+Use Java 17 or later, Gradle Wrapper, Android SDK Platform 37, and Android Gradle Plugin 9.4.0. Build the debug APK with:
 
 ```shell
 bash ./gradlew :android-client:assembleDebug

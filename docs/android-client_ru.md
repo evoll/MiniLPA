@@ -17,7 +17,7 @@ Android-приложение eSIM MiniLPA находится на раннем �
 
 ## Сборка
 
-Нужны Java 17 или новее, Gradle Wrapper, Android SDK Platform 36 и Android Gradle Plugin 9.4.0. Команда сборки debug APK:
+Нужны Java 17 или новее, Gradle Wrapper, Android SDK Platform 37 и Android Gradle Plugin 9.4.0. Команда сборки debug APK:
 
 ```shell
 bash ./gradlew :android-client:assembleDebug

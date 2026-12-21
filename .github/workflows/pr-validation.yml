@@ -29,7 +29,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-36"
+        run: sdkmanager "platforms;android-37"
       - name: Build Android client
         run: bash ./gradlew --no-daemon :android-client:assembleDebug
       - name: Upload debug APK
@@ -58,7 +58,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-36"
+        run: sdkmanager "platforms;android-37"
       - name: Prepare isolated unit-test resources
         shell: bash
         run: |
