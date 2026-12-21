@@ -6,6 +6,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 
 class LanguagePackTest
 {
@@ -19,7 +21,10 @@ class LanguagePackTest
 
         Files.list(languageDirectory).use { paths ->
             paths.filter { it.fileName.toString().endsWith(".yaml") }.forEach { path ->
-                val translations = yaml.decodeFromString<Map<String, String>>(Files.readString(path))
+                val translations = yaml.decodeFromString(
+                    MapSerializer(String.serializer(), String.serializer()),
+                    Files.readString(path)
+                )
                 assertEquals(expectedKeys, translations.keys, "Language keys differ in ${path.fileName}")
             }
         }
