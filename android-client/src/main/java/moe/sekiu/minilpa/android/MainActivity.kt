@@ -249,20 +249,22 @@ private fun MainAppScreen(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(profile.displayName, style = MaterialTheme.typography.titleSmall)
-                            Text(if (profile.isEnabled) {
-                                if (russian) "Включён" else "Enabled"
-                            } else {
-                                if (russian) "Выключен" else "Disabled"
+                            Text(when {
+                                profile.isEnabled -> if (russian) "Включён" else "Enabled"
+                                profile.isDisabled -> if (russian) "Выключен" else "Disabled"
+                                else -> (if (russian) "Состояние: " else "State: ") + profile.state
                             })
                             Text("ICCID ••••${profile.iccid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
-                            OutlinedButton(enabled = !busy, onClick = { pendingProfileAction = profile }) {
-                                Text(
-                                    if (profile.isEnabled) {
-                                        if (russian) "Выключить профиль" else "Disable profile"
-                                    } else {
-                                        if (russian) "Включить профиль" else "Enable profile"
-                                    }
-                                )
+                            if (profile.canToggle) {
+                                OutlinedButton(enabled = !busy, onClick = { pendingProfileAction = profile }) {
+                                    Text(
+                                        if (profile.isEnabled) {
+                                            if (russian) "Выключить профиль" else "Disable profile"
+                                        } else {
+                                            if (russian) "Включить профиль" else "Enable profile"
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
