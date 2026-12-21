@@ -8,9 +8,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.decodeFromJsonElement
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.encodeToJsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 
 @Serializable
 data class RemoteEnvelope(
