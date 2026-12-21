@@ -155,30 +155,30 @@ private fun MainAppScreen(
                     Button(
                         enabled = !busy,
                         onClick = {
-                        val numericPort = port.toIntOrNull()
-                        if (numericPort == null || numericPort !in 1..65535) {
-                            message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
-                            return@Button
-                        }
-                        busy = true
-                        message = if (russian) "Подключение…" else "Connecting…"
-                        scope.launch {
-                            try {
-                                version = client.connect(host, numericPort)
-                                connected = true
-                                message = if (russian) "Подключено" else "Connected"
-                                chipEid = ""
-                                profiles = emptyList()
-                                queryError = ""
-                                saveEndpoint(host.trim(), numericPort)
-                            } catch (failure: Exception) {
-                                connected = false
-                                message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
-                                    (failure.message ?: failure::class.simpleName)
-                            } finally {
-                                busy = false
+                            val numericPort = port.toIntOrNull()
+                            if (numericPort == null || numericPort !in 1..65535) {
+                                message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
+                                return@Button
                             }
-                        }
+                            busy = true
+                            message = if (russian) "Подключение…" else "Connecting…"
+                            scope.launch {
+                                try {
+                                    version = client.connect(host, numericPort)
+                                    connected = true
+                                    message = if (russian) "Подключено" else "Connected"
+                                    chipEid = ""
+                                    profiles = emptyList()
+                                    queryError = ""
+                                    saveEndpoint(host.trim(), numericPort)
+                                } catch (failure: Exception) {
+                                    connected = false
+                                    message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
+                                        (failure.message ?: failure::class.simpleName)
+                                } finally {
+                                    busy = false
+                                }
+                            }
                         }
                     ) { Text(if (russian) "Подключить" else "Connect") }
                     Text(message, style = MaterialTheme.typography.bodyMedium)

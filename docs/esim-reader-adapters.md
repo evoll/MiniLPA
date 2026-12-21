@@ -11,6 +11,7 @@ This review covers open-source LPAs and reader adapters relevant to a single eSI
 | [NekokoLPA 2](https://github.com/iebb/NekokoLPA2) | Reader choices include OMAPI, USB CCID, BLE, Telephony/TMAPI through a helper, and remote readers. Its remote RemoCard adapter is a separate protocol. | Useful reference for reader selection and cross-platform UI. Do not treat RemoCard as compatible with `/MiniLPA/`. Inspect each adapter before reuse. |
 | [{Open,Easy}EUICC](https://github.com/estkme-group/openeuicc) | Android LPA. EasyEUICC is unprivileged and supports external eUICCs and USB CCID, but not an internal eSIM; OpenEUICC is privileged/system integrated and can access internal eSIMs. OMAPI access can depend on eUICC ARA-M access rules; the documented USB path requires standard T=0 CCID. | A normal downloadable app cannot promise access to every phone's built-in eSIM. Keep system/privileged internal-eUICC support separate from the regular app target. Evaluate external adapter support by exact reader/card pair. |
 | [lpac](https://github.com/estkme-group/lpac) | Cross-platform LPA implementing profile download and profile/notification management through command-line drivers. | Continue using it as a tested protocol/backend reference. The Android app needs an explicit transport/driver integration; simply bundling the desktop executable is not a suitable Android reader implementation. |
+| [9eSIM eLPA](https://github.com/9esim/eLPA) | External ESP32-S3 LPA described as a 9eSIM BLE smart-card reader and port of `lpac`; its repository states that some code follows `lpac` and cJSON licenses while other code is MIT. | A concrete BLE adapter candidate. Audit its current wire protocol, firmware and license boundaries before implementing a client or reusing code. |
 | [RemoCard](https://github.com/iebb/remocard) | Android companion for NekokoLPA 2 Remote OMAPI. | A candidate pattern for a companion service, but not a wire-compatible drop-in. Our product requirement remains one main app with Remote as an optional backend. |
 | [NekokoLPA features and release notes](https://lpa.nekoko.ee/en/features) | Lists USB CCID, BLE, OMAPI, remote and WebUSB SCRP/WebCard; recent notes also identify FOESIM/7eSIM BLE support and per-reader limitations. | Adapter support must be expressed as a capability matrix, with discovery, permissions, connection, card identity, APDU exchange, and disconnect behavior tested separately. |
 
@@ -26,6 +27,8 @@ Keep the Android application as one app. Put each transport behind a small reade
 
 Each adapter must expose discovery, connect, disconnect, reader identity, APDU capability, and a typed failure result. The LPA/profile layer should not depend on USB, BLE, OMAPI, or network classes. Keep connection credentials in Android Keystore-backed storage when authenticated adapters are introduced; do not persist activation codes in logs or analytics.
 
+Do not copy an adapter implementation until its dependency and license boundary has been reviewed. OpenEUICC is GPL-3.0, `lpac` is multi-licensed, and 9eSIM eLPA documents separate `lpac`, cJSON, and MIT-covered areas.
+
 ## Implementation order
 
 1. Extract the current `/MiniLPA/` envelope and timeout behavior into a reusable protocol module and add transport-level tests.
@@ -40,6 +43,7 @@ Each adapter must expose discovery, connect, disconnect, reader identity, APDU c
 - [NekokoLPA 2 source](https://github.com/iebb/NekokoLPA2), [feature matrix](https://lpa.nekoko.ee/en/features), and [release notes](https://github.com/iebb/NekokoLPA2/releases)
 - [{Open,Easy}EUICC source and compatibility notes](https://github.com/estkme-group/openeuicc)
 - [lpac source and supported LPA operations](https://github.com/estkme-group/lpac)
+- [9eSIM eLPA source and license notes](https://github.com/9esim/eLPA)
 - [RemoCard source](https://github.com/iebb/remocard)
 - [Android Open Mobile API reference](https://developer.android.com/reference/android/se/omapi/package-summary)
 - [eUICC and eSIM developer manual: Android OMAPI](https://euicc-manual.osmocom.org/docs/android/open-mobile-api/)
