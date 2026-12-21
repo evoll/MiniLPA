@@ -133,7 +133,7 @@ scripts/Build.ps1
 
 ## Todo List
 - [ ] MiniRemoteLPA
-- [ ] Camera scanning
+- [x] Camera scanning
 
 ## Feedback
 We welcome any feedback. If you have any questions or suggestions, please go to [Issues](https://github.com/evoll/MiniLPA/issues) section to open a new ticket for support.  
