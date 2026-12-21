@@ -56,4 +56,4 @@ A failed remote operation can be returned as an `error` message with the matchin
 
 ## Current limitations
 
-The client does not yet provide credentials, certificate pinning, a pairing-secret flow, or server implementation. The `pair: 10` marker is not a security boundary. These items must be designed and implemented with the remote service before public deployment.
+The client does not yet provide credentials, certificate pinning, a pairing-secret flow, or an in-app server implementation. The `pair: 10` marker is not a security boundary. The planned server is an optional mode inside the main desktop app and must authenticate clients before any profile operation.

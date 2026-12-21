@@ -22,7 +22,7 @@ See the [WebSocket protocol notes](docs/remote-protocol.md) for the current clie
 
 The desktop client can save a remote endpoint and connect to a compatible MiniLPA WebSocket service. TLS is enabled by default. A successful connection is checked by requesting the service version.
 
-The remote service itself and its deployment package are still in development. A compatible endpoint is required to use this backend; no hosted service is provided by this repository. Do not expose an unencrypted `ws://` endpoint to an untrusted network.
+The authenticated remote-service mode is not implemented yet. It is planned as an optional feature of the main eSIM MiniLPA desktop app, not as a separate server application. Until that work is complete, a compatible endpoint is required; this repository does not provide a hosted service. Do not expose an unencrypted `ws://` endpoint to an untrusted network.
 
 The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers a TLS-protected WebSocket connection, profile search, and confirmed profile enable/disable operations. Local Android eUICC readers and activation-code import remain under development. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). It is not a release build yet.
 
