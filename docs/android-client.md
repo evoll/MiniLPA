@@ -9,6 +9,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Stores the remote host and port in app preferences and encrypts the server token with an AES-GCM key held by Android Keystore.
 - Uses the eSIM MiniLPA project logo for the Android adaptive launcher icon.
 - Keeps Remote as an optional backend that can be enabled or disabled in the main app.
+- Offers an experimental USB CCID probe in local mode. It discovers CCID readers, requests per-device USB permission, and reads the card ATR; it does not manage or download eSIM profiles.
 - Routes UI profile operations through a transport-independent `LpaBackend` contract; the authenticated Remote client is the current implementation.
 - Connects over WSS with a 10-second connection-establishment timeout and 15-second pairing/command response timeout, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
@@ -20,7 +21,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.
 
-Local Android eUICC support and certificate pinning are not implemented. QR scanning delegates to Google Play services and does not request camera permission in this app; its scanner module must be available. Pasted-code entry remains available if the module is unavailable. Remote profile download and notification actions require a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
+Local Android eUICC profile operations and certificate pinning are not implemented. The USB CCID probe is experimental and has not been validated with physical reader/eUICC combinations. QR scanning delegates to Google Play services and does not request camera permission in this app; its scanner module must be available. Pasted-code entry remains available if the module is unavailable. Remote profile download and notification actions require a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
 
 ## Build
 
@@ -35,7 +36,7 @@ The APK output is under `android-client/build/outputs/apk/debug/`. CI builds and
 ## Next milestones
 
 1. Validate the authenticated transport against the integrated desktop service.
-2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Implement Android OMAPI/UICC and USB CCID backends behind the existing `LpaBackend` contract, after verifying each adapter's permissions, hardware requirements, and protocol. Add BLE only for a named, documented reader.
+2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Connect the current USB CCID ATR probe to an LPAC/card backend and validate it with a named reader/eUICC pair. Implement Android OMAPI/UICC behind the existing `LpaBackend` contract only after checking device authorization. Add BLE only for a named, documented reader.
 3. Validate Remote profile download and notification actions against a compatible service and eUICC. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
 4. Add device/emulator coverage and prepare a signed release APK.
 

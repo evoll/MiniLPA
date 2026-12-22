@@ -21,4 +21,6 @@ rootProject.name = "eSIM-MiniLPA"
 
 include(":android-client")
 include(":remote-protocol")
+include(":usb-ccid-android")
+project(":usb-ccid-android").projectDir = file("third_party/ccid-android/ccid")
 

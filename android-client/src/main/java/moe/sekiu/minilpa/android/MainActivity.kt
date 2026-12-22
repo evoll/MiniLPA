@@ -95,6 +95,7 @@ private fun MainAppScreen(
     val barcodeScanner = remember(context, scannerOptions) {
         GmsBarcodeScanning.getClient(context, scannerOptions)
     }
+    val usbProbe = remember(context) { UsbCcidReaderProbe(context) }
     val remoteBackend = remember { RemoteClient() }
     val backend: LpaBackend = remoteBackend
     val socketConnected by backend.connectionState.collectAsState()
@@ -123,6 +124,9 @@ private fun MainAppScreen(
     var confirmationCode by remember { mutableStateOf("") }
     var pendingProfileDownload by remember { mutableStateOf<ActivationCode?>(null) }
     var queryError by remember { mutableStateOf("") }
+    var usbReaders by remember { mutableStateOf<List<android.hardware.usb.UsbDevice>>(emptyList()) }
+    var usbProbeBusy by remember { mutableStateOf(false) }
+    var usbProbeStatus by remember { mutableStateOf("") }
 
     fun applyConnectionState(isConnected: Boolean) {
         connected = isConnected
@@ -148,6 +152,18 @@ private fun MainAppScreen(
         if (!socketConnected && connected) {
             applyConnectionState(false)
             message = if (russian) "Соединение с Remote потеряно" else "Remote connection lost"
+        }
+    }
+
+    LaunchedEffect(usbProbe, remoteEnabled) {
+        if (remoteEnabled) {
+            usbReaders = emptyList()
+            usbProbeStatus = ""
+        } else if (!usbProbe.supportsUsbHost()) {
+            usbReaders = emptyList()
+            usbProbeStatus = if (russian) "На этом устройстве нет USB host mode" else "USB host mode is not available on this device"
+        } else {
+            usbProbe.events().collect { usbReaders = it }
         }
     }
 
@@ -203,14 +219,65 @@ private fun MainAppScreen(
                             backend.disconnect()
                             saveRemoteEnabled(it)
                         },
-                        enabled = !busy
+                        enabled = !busy && !usbProbeBusy
                     )
                 }
                 if (!remoteEnabled) {
                     Text(
-                        if (russian) "Выбран локальный режим. Локальная работа с eUICC на Android ещё разрабатывается."
-                        else "Local mode is selected. Android local eUICC support is still in development."
+                        if (russian) "Выбран локальный режим. Управление профилями Android eUICC ещё разрабатывается."
+                        else "Local mode is selected. Android eUICC profile management is still in development."
                     )
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(if (russian) "USB CCID: экспериментальная проверка reader" else "USB CCID: experimental reader probe", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (russian) "Проверка обнаруживает стандартные USB CCID readers и читает ATR карты. Управление и загрузка eSIM-профилей пока не реализованы."
+                                else "This probe discovers standard USB CCID readers and reads the card ATR. eSIM profile management and downloads are not implemented yet.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (!usbProbe.supportsUsbHost()) {
+                                Text(if (russian) "USB host mode не поддерживается." else "USB host mode is not supported.")
+                            } else if (usbReaders.isEmpty()) {
+                                Text(if (russian) "USB CCID reader не подключён." else "No USB CCID reader is attached.")
+                            }
+                            usbReaders.forEach { device ->
+                                val vendor = device.manufacturerName?.takeIf(String::isNotBlank)
+                                val product = device.productName?.takeIf(String::isNotBlank)
+                                val label = listOfNotNull(vendor, product).joinToString(" ")
+                                    .ifBlank { "USB reader" }
+                                Text("$label · %04X:%04X".format(device.vendorId, device.productId))
+                                OutlinedButton(
+                                    enabled = !usbProbeBusy && !busy,
+                                    onClick = {
+                                        usbProbeBusy = true
+                                        usbProbeStatus = ""
+                                        scope.launch {
+                                            try {
+                                                val permitted = usbProbe.hasPermission(device) || usbProbe.requestPermission(device)
+                                                if (!permitted) {
+                                                    usbProbeStatus = if (russian) "Разрешение на USB reader не предоставлено" else "USB reader permission was not granted"
+                                                } else {
+                                                    val atr = usbProbe.readAtr(device)
+                                                    usbProbeStatus = if (atr.isEmpty()) {
+                                                        if (russian) "Reader не вернул ATR" else "The reader returned no ATR"
+                                                    } else {
+                                                        "ATR: " + atr.joinToString(" ") { "%02X".format(it.toInt() and 0xff) }
+                                                    }
+                                                }
+                                            } catch (failure: Exception) {
+                                                failure.rethrowNonTimeoutCancellation()
+                                                usbProbeStatus = (if (russian) "Проверка reader не удалась" else "Reader probe failed") +
+                                                    ": ${failure.message ?: failure::class.simpleName}"
+                                            } finally {
+                                                usbProbeBusy = false
+                                            }
+                                        }
+                                    }
+                                ) { Text(if (usbProbeBusy) if (russian) "Проверка…" else "Probing…" else if (russian) "Запросить доступ и прочитать ATR" else "Grant access and read ATR") }
+                            }
+                            if (usbProbeStatus.isNotBlank()) Text(usbProbeStatus, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
                 if (remoteEnabled) {
                     Text(if (russian) "Удалённая служба" else "Remote service", style = MaterialTheme.typography.titleSmall)

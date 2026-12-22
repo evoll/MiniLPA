@@ -31,6 +31,7 @@ android {
 
 dependencies {
     implementation(project(":remote-protocol"))
+    implementation(project(":usb-ccid-android"))
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
