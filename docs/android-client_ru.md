@@ -29,7 +29,7 @@ Android-приложение eSIM MiniLPA находится на раннем �
 
 ```shell
 pwsh ./scripts/Build-AndroidLpac.ps1
-bash ./gradlew :android-client:assembleDebug
+bash ./gradlew :android-client:verifyAndroidLpacAssets :android-client:assembleDebug
 ```
 
 Скрипт LPAC проверяет точную upstream-ревизию `c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`, собирает `arm64-v8a` и `x86_64` и помещает исполняемый файл и применимые тексты лицензий в `android-client/src/main/assets/lpac/`. В LPAC 2.3.0 APDU- и HTTP-stdio-драйверы статически включены в исполняемый файл; отдельные shared-библиотеки драйверов он не устанавливает. Исходники и каталоги сборки сохраняются в `build/android-lpac/`; при локальных изменениях исходников нужно сначала проверить и разрешить их, а не удалять checkout. Сгенерированные runtime-файлы исключены из Git. Перед сборкой APK Gradle проверяет наличие всех ожидаемых файлов для обоих ABI.

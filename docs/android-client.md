@@ -29,7 +29,7 @@ Use Java 17 or later, PowerShell 7, Git, Android SDK Platform 37, NDK `30.0.1624
 
 ```shell
 pwsh ./scripts/Build-AndroidLpac.ps1
-bash ./gradlew :android-client:assembleDebug
+bash ./gradlew :android-client:verifyAndroidLpacAssets :android-client:assembleDebug
 ```
 
 The LPAC script checks out the exact upstream revision `c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`, cross-builds `arm64-v8a` and `x86_64`, and places the executable and applicable license texts under `android-client/src/main/assets/lpac/`. LPAC 2.3.0 statically links its APDU and HTTP stdio drivers into the executable; it does not install separate driver shared libraries. The script preserves source and build directories under `build/android-lpac/`; inspect and resolve local source modifications instead of deleting that checkout. The generated runtime assets are ignored by Git. Gradle verifies the expected files for both ABIs before assembling.

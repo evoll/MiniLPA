@@ -52,12 +52,6 @@ val verifyAndroidLpacAssets = tasks.register("verifyAndroidLpacAssets") {
         }
     }
 }
-tasks.configureEach {
-    if (name.startsWith("assemble") || name.startsWith("bundle")) {
-        dependsOn(verifyAndroidLpacAssets)
-    }
-}
-
 dependencies {
     implementation(project(":remote-protocol"))
     implementation(project(":usb-ccid-android"))

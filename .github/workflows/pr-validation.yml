@@ -34,7 +34,7 @@ jobs:
         shell: pwsh
         run: ./scripts/Build-AndroidLpac.ps1
       - name: Build Android client
-        run: bash ./gradlew --no-daemon :android-client:assembleDebug
+        run: bash ./gradlew --no-daemon :android-client:verifyAndroidLpacAssets :android-client:assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
         with:
