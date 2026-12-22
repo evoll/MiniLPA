@@ -14,6 +14,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
 - Lists remote profile-management notifications, masks ICCIDs in the display, and offers confirmed processing or removal. Processing warns that the profile or mobile connection may change.
 - Parses a manually entered activation code (`1$...`) or a QR activation code (`LPA:1$...`), including a zero-length MatchingID, and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes are kept in memory only.
+- Blocks profile download when an activation code contains an SM-DP+ OID because the current `lpac` Remote path cannot pass and verify that value.
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.
 

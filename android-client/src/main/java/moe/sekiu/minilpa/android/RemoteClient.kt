@@ -105,6 +105,9 @@ internal class RemoteClient : RemoteLpaBackend {
     }
 
     override suspend fun downloadProfile(code: ActivationCode, confirmationCode: String?) {
+        require(code.OID.isNullOrBlank()) {
+            "This activation code contains an SM-DP+ OID, which the Remote backend does not support yet"
+        }
         require(!code.ReqConCode || !confirmationCode.isNullOrBlank()) {
             "The activation code requires a carrier confirmation code"
         }
