@@ -12,6 +12,7 @@ repositories {
 android {
     namespace = "moe.sekiu.minilpa.android"
     compileSdk = 37
+    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         applicationId = "moe.sekiu.minilpa"
@@ -28,6 +29,32 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+val lpacRuntimeAbis = listOf("arm64-v8a", "x86_64")
+val lpacRuntimeFiles = listOf(
+    "executables/lpac",
+    "executables/driver/driver_apdu_stdio.so",
+    "executables/driver/driver_http_stdio.so",
+    "licenses/AGPL-3.0-only.txt",
+    "licenses/LGPL-2.1-only.txt",
+    "licenses/MIT.txt",
+    "runtime-manifest.json",
+)
+val verifyAndroidLpacAssets = tasks.register("verifyAndroidLpacAssets") {
+    val requiredAssets = lpacRuntimeAbis.flatMap { abi ->
+        lpacRuntimeFiles.map { relativePath -> file("src/main/assets/lpac/$abi/$relativePath") }
+    }
+    inputs.files(requiredAssets)
+    doLast {
+        requiredAssets.forEach { asset ->
+            check(asset.isFile) {
+                "Missing Android LPAC runtime asset: ${asset.relativeTo(projectDir)}. " +
+                    "Run scripts/Build-AndroidLpac.ps1 before assembling the Android app."
+            }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(verifyAndroidLpacAssets) }
 
 dependencies {
     implementation(project(":remote-protocol"))

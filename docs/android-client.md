@@ -25,18 +25,21 @@ Local Android eUICC profile operations and certificate pinning are not implement
 
 ## Build
 
-Use Java 17 or later, Gradle Wrapper, Android SDK Platform 37, and Android Gradle Plugin 9.4.0. Build the debug APK with:
+Use Java 17 or later, PowerShell 7, Git, Android SDK Platform 37, NDK `30.0.16248370`, and SDK CMake `3.31.6`. Build the pinned LPAC `2.3.0` runtime and then the debug APK:
 
 ```shell
+pwsh ./scripts/Build-AndroidLpac.ps1
 bash ./gradlew :android-client:assembleDebug
 ```
 
-The APK output is under `android-client/build/outputs/apk/debug/`. CI builds and archives the debug APK for pull-request validation.
+The LPAC script checks out the exact upstream revision `c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`, cross-builds `arm64-v8a` and `x86_64`, and places the executable, APDU/HTTP stdio drivers, and applicable license texts under `android-client/src/main/assets/lpac/`. It preserves the source and build directories under `build/android-lpac/`; inspect and resolve local source modifications instead of deleting that checkout. The generated runtime assets are ignored by Git. Gradle verifies the expected files for both ABIs before assembling.
+
+The APK output is under `android-client/build/outputs/apk/debug/`. CI builds the LPAC runtime first and archives the debug APK for pull-request validation. Packaging the runtime does not yet mean Android starts LPAC or connects its stdio requests to USB CCID; that process bridge and local profile operations remain future work.
 
 ## Next milestones
 
 1. Validate the authenticated transport against the integrated desktop service.
-2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Connect the current USB CCID ATR probe to an LPAC/card backend and validate it with a named reader/eUICC pair. Implement Android OMAPI/UICC behind the existing `LpaBackend` contract only after checking device authorization. Add BLE only for a named, documented reader.
+2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Connect the current USB CCID ATR probe to the packaged LPAC process using a serialized stdio dispatcher, then validate it with a named reader/eUICC pair. Implement Android OMAPI/UICC behind the existing `LpaBackend` contract only after checking device authorization. Add BLE only for a named, documented reader.
 3. Validate Remote profile download and notification actions against a compatible service and eUICC. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
 4. Add device/emulator coverage and prepare a signed release APK.
 

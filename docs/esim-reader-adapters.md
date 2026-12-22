@@ -55,17 +55,17 @@ Do not copy an adapter implementation until its dependency and license boundary 
 
 ## Android LPAC process bridge
 
-The reviewed LPAC revision [`b93436bd0cf3729f4553bffebce360137468c087`](https://github.com/estkme-group/lpac/tree/b93436bd0cf3729f4553bffebce360137468c087) contains both `stdio` APDU and HTTP drivers. With `LPAC_APDU=stdio` and `LPAC_HTTP=stdio`, LPAC exchanges newline-delimited JSON over its standard input/output. This gives Android a defined bridge: the app can route APDU requests to the active CCID `CardSession` and HTTP requests through an Android network client.
+The pinned LPAC `2.3.0` revision [`c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`](https://github.com/estkme-group/lpac/tree/c2fcf5e4b21c712d54e35a11da2ad9ad134fb821) contains both `stdio` APDU and HTTP drivers. With `LPAC_APDU=stdio` and `LPAC_HTTP=stdio`, LPAC exchanges newline-delimited JSON over its standard input/output. A reproducible PowerShell build script now cross-compiles the executable and both drivers for Android `arm64-v8a` and `x86_64`; Gradle checks these assets before APK assembly. The app does not yet launch this packaged runtime or route APDU/HTTP requests, so the Android process bridge is not implemented.
 
 The APDU driver sends `type: "apdu"` with `payload.func` (`connect`, `disconnect`, `logic_channel_open`, `logic_channel_close`, or `transmit`) and hex-encoded `payload.param`; Android replies with `type: "apdu"`, an `ecode`, and response `data` in hex when present. The HTTP driver sends `type: "http"` with `url`, hex `tx`, and `headers`; Android replies with `rcode` and hex `rx`. The two drivers share the process streams, so one serialized dispatcher must read each line, route by `type`, perform one operation, and write exactly one matching response line. Keep stdout exclusively for protocol messages and do not persist APDUs, HTTP bodies, activation codes, or tokens in logs.
 
-Before exposing this path in the UI, build and package LPAC plus both stdio driver shared libraries for supported Android ABIs, supervise the app-private process and its cancellation, then validate connect/channel/APDU/disconnect and profile operations with a named reader/eUICC pair. The current Android app does not yet include this LPAC binary or bridge.
+Before exposing this path in the UI, supervise the app-private process and its cancellation, route each shared-stream JSONL request through one serialized dispatcher, then validate connect/channel/APDU/disconnect and profile operations with a named reader/eUICC pair. Packaging the runtime is complete as a build step; process launch, request routing, and hardware validation remain open.
 
 ## Implementation order
 
 1. Add transport-level validation for the shared `/MiniLPA/` protocol module.
 2. Add a backend/reader selector to the main app and keep Remote as a toggleable option.
-3. Build the Android LPAC runtime and connect its stdio APDU requests to the USB CCID session and its stdio HTTP requests to Android networking; test permission lifecycle, APDU round trips, cancellation, and unplug/replug with one documented reader/eUICC pair.
+3. Launch the packaged Android LPAC runtime and connect its stdio APDU requests to the USB CCID session and its stdio HTTP requests to Android networking; test permission lifecycle, APDU round trips, cancellation, and unplug/replug with one documented reader/eUICC pair.
 4. Prototype OMAPI separately on a device with a known accessible eUICC and record signing/ARA-M constraints. Do not make it a dependency for Remote or USB.
 5. Add BLE only against an identified adapter and public protocol or vendor SDK with compatible licensing.
 6. Add local-reader activation-code import and profile downloads only after the selected reader path passes tests. Remote accepts pasted or QR-scanned activation codes through the authenticated backend. Distinguish reject from later/postpone, and verify carrier support before claiming postponement.

@@ -27,9 +27,12 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools
+          packages: platform-tools, ndk;30.0.16248370, cmake;3.31.6
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-37.2"
+      - name: Build pinned LPAC Android runtime
+        shell: pwsh
+        run: ./scripts/Build-AndroidLpac.ps1
       - name: Build Android client
         run: bash ./gradlew --no-daemon :android-client:assembleDebug
       - name: Upload debug APK
