@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 10233)
-Total output lines: 726
-
 package moe.sekiu.minilpa.android
 
 import android.os.Bundle
@@ -207,7 +204,338 @@ private fun MainAppScreen(
                     )
                 }
                 if (remoteEnabled) {
-                    Text(if (russian) "Удалё…5233 tokens truncated…         if (currentlyEnabled) {
+                    Text(if (russian) "Удалённая служба" else "Remote service", style = MaterialTheme.typography.titleSmall)
+                    OutlinedTextField(
+                        value = host,
+                        onValueChange = { host = it },
+                        label = { Text(if (russian) "Имя узла или IP-адрес" else "Host name or IP address") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = port,
+                        onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                        label = { Text(if (russian) "Порт" else "Port") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = token,
+                        onValueChange = { token = it },
+                        label = { Text(if (russian) "Токен аутентификации" else "Authentication token") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(if (russian) "TLS включён. Подключение использует WSS." else "TLS is enabled. Connections use WSS.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                val numericPort = port.toIntOrNull()
+                                if (numericPort == null || numericPort !in 1..65535) {
+                                    message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
+                                    return@Button
+                                }
+                                if (token.isBlank()) {
+                                    message = if (russian) "Введите токен аутентификации" else "Enter the authentication token"
+                                    return@Button
+                                }
+                                backend.disconnect()
+                                connected = false
+                                version = ""
+                                chipEid = ""
+                                profiles = emptyList()
+                                profileFilter = ""
+                                pendingProfileAction = null
+                                queryError = ""
+                                busy = true
+                                message = if (russian) "Подключение…" else "Connecting…"
+                                scope.launch {
+                                    try {
+                                        version = remoteBackend.connect(host, numericPort, token)
+                                        connected = true
+                                        chipEid = ""
+                                        profiles = emptyList()
+                                        profileFilter = ""
+                                        queryError = ""
+                                        val tokenSaved = withContext(Dispatchers.IO) {
+                                            saveEndpoint(host.trim(), numericPort, token)
+                                        }
+                                        message = when {
+                                            russian && tokenSaved -> "Подключено"
+                                            russian -> "Подключено; не удалось сохранить токен на устройстве"
+                                            tokenSaved -> "Connected"
+                                            else -> "Connected; token could not be saved on this device"
+                                        }
+                                    } catch (failure: Exception) {
+                                        connected = false
+                                        message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
+                                            (failure.message ?: failure::class.simpleName)
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            }
+                        ) { Text(if (russian) "Подключить" else "Connect") }
+                        if (connected) {
+                            OutlinedButton(
+                                enabled = !busy,
+                                onClick = {
+                                    backend.disconnect()
+                                    connected = false
+                                    version = ""
+                                    chipEid = ""
+                                    profiles = emptyList()
+                                    notifications = emptyList()
+                                    notificationsLoaded = false
+                                    pendingNotificationAction = null
+                                    profileFilter = ""
+                                    pendingProfileAction = null
+                                    pendingProfileDownload = null
+                                    activationInput = ""
+                                    parsedActivationCode = null
+                                    confirmationCode = ""
+                                    queryError = ""
+                                    message = if (russian) "Отключено" else "Disconnected"
+                                }
+                            ) { Text(if (russian) "Отключить" else "Disconnect") }
+                        }
+                    }
+                    Text(message, style = MaterialTheme.typography.bodyMedium)
+                    if (connected && version.isNotBlank()) {
+                        Text((if (russian) "Версия LPAC: " else "LPAC version: ") + version)
+                    }
+                }
+            }
+        }
+
+        if (remoteEnabled) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (russian) "Загрузка eSIM-профиля" else "Download an eSIM profile", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = activationInput,
+                    onValueChange = {
+                        activationInput = it
+                        parsedActivationCode = null
+                        confirmationCode = ""
+                    },
+                    label = { Text(if (russian) "Код активации LPA" else "LPA activation code") },
+                    placeholder = { Text("LPA:1\$SM-DP+\$MatchingID") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        enabled = !busy && !scanningCode && activationInput.isNotBlank(),
+                        onClick = {
+                            parsedActivationCode = ActivationCode.of(activationInput)
+                            confirmationCode = ""
+                            queryError = if (parsedActivationCode == null) {
+                                if (russian) "Неверный формат кода активации" else "Invalid activation-code format"
+                            } else ""
+                        }
+                    ) { Text(if (russian) "Проверить код" else "Parse code") }
+                    OutlinedButton(
+                        enabled = !busy && !scanningCode,
+                        onClick = {
+                            scanningCode = true
+                            barcodeScanner.startScan()
+                                .addOnSuccessListener { barcode ->
+                                    val rawValue = barcode.rawValue.orEmpty()
+                                    activationInput = rawValue
+                                    parsedActivationCode = ActivationCode.of(rawValue)
+                                    confirmationCode = ""
+                                    queryError = if (parsedActivationCode == null) {
+                                        if (russian) "QR-код не содержит допустимый код активации LPA" else "QR code does not contain a valid LPA activation code"
+                                    } else ""
+                                    scanningCode = false
+                                }
+                                .addOnCanceledListener { scanningCode = false }
+                                .addOnFailureListener { failure ->
+                                    queryError = (if (russian) "Не удалось запустить сканер QR" else "Could not start QR scanner") +
+                                        ": ${failure.message ?: failure::class.simpleName}"
+                                    scanningCode = false
+                                }
+                        }
+                    ) { Text(if (scanningCode) if (russian) "Сканирование…" else "Scanning…" else if (russian) "Сканировать QR" else "Scan QR") }
+                }
+                parsedActivationCode?.let { code ->
+                    Text((if (russian) "Сервер SM-DP+: " else "SM-DP+ server: ") + code.SMDP)
+                    if (!code.OID.isNullOrBlank()) {
+                        Text(
+                            if (russian) "Этот код содержит SM-DP+ OID, который пока не поддерживается удалённым backend. Загрузка заблокирована."
+                            else "This code contains an SM-DP+ OID that the Remote backend does not support yet. Download is disabled.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    OutlinedTextField(
+                        value = confirmationCode,
+                        onValueChange = { confirmationCode = it },
+                        label = {
+                            Text(if (code.ReqConCode) {
+                                if (russian) "Код подтверждения оператора (обязателен)" else "Carrier confirmation code (required)"
+                            } else {
+                                if (russian) "Код подтверждения оператора (если требуется)" else "Carrier confirmation code (if required)"
+                            })
+                        },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        enabled = connected && !busy && code.OID.isNullOrBlank() &&
+                            (!code.ReqConCode || confirmationCode.isNotBlank()),
+                        onClick = { pendingProfileDownload = code }
+                    ) { Text(if (russian) "Загрузить профиль" else "Download profile") }
+                }
+                Text(
+                    if (russian) "Код активации будет передан выбранному удалённому серверу только после подтверждения."
+                    else "The activation code is sent to the selected remote service only after confirmation.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        if (remoteEnabled) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (russian) "Проверка соединения" else "Connection check", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (russian) "Показывает ответ удалённой службы для чтения сведений чипа и списка профилей."
+                    else "Read chip information and the profile list returned by the remote service."
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = connected && !busy, onClick = {
+                        runBackendOperation(
+                            backend, scope, { busy = it }, { applyConnectionState(it) },
+                            if (russian) "Не удалось получить сведения о чипе" else "Could not read chip information",
+                            { queryError = it },
+                            operation = { chipEid = backend.readChipEid() }
+                        )
+                    }) {
+                        Text(if (russian) "Чип" else "Chip")
+                    }
+                    OutlinedButton(enabled = connected && !busy, onClick = {
+                        runBackendOperation(
+                            backend, scope, { busy = it }, { applyConnectionState(it) },
+                            if (russian) "Не удалось получить список профилей" else "Could not read profiles",
+                            { queryError = it },
+                            operation = {
+                                profiles = backend.listProfiles()
+                                queryError = if (profiles.isEmpty()) {
+                                    if (russian) "Список профилей пуст или формат ответа неизвестен" else "Profile list is empty or has an unknown response format"
+                                } else ""
+                            }
+                        )
+                    }) {
+                        Text(if (russian) "Профили" else "Profiles")
+                    }
+                    OutlinedButton(enabled = connected && !busy, onClick = {
+                        runBackendOperation(
+                            backend, scope, { busy = it }, { applyConnectionState(it) },
+                            if (russian) "Не удалось получить уведомления" else "Could not read notifications",
+                            { queryError = it },
+                            operation = {
+                                notifications = backend.listNotifications()
+                                notificationsLoaded = true
+                                queryError = ""
+                            }
+                        )
+                    }) {
+                        Text(if (russian) "Уведомления" else "Notifications")
+                    }
+                }
+                if (profiles.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = profileFilter,
+                        onValueChange = { profileFilter = it },
+                        label = { Text(if (russian) "Поиск профиля" else "Search profiles") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (chipEid.isNotBlank()) {
+                    Text("EID ••••${chipEid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
+                }
+                val visibleProfiles = profiles.filter { profile ->
+                    val filter = profileFilter.trim()
+                    filter.isEmpty() || profile.displayName.contains(filter, ignoreCase = true) ||
+                        profile.iccid.contains(filter, ignoreCase = true) ||
+                        profile.serviceProviderName.orEmpty().contains(filter, ignoreCase = true)
+                }
+                visibleProfiles.forEach { profile ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(profile.displayName, style = MaterialTheme.typography.titleSmall)
+                            Text(when {
+                                profile.isEnabled -> if (russian) "Включён" else "Enabled"
+                                profile.isDisabled -> if (russian) "Выключен" else "Disabled"
+                                else -> (if (russian) "Состояние: " else "State: ") + profile.state
+                            })
+                            Text("ICCID ••••${profile.iccid.takeLast(4)}", style = MaterialTheme.typography.bodySmall)
+                            if (profile.canToggle) {
+                                OutlinedButton(enabled = connected && !busy, onClick = { pendingProfileAction = profile }) {
+                                    Text(
+                                        if (profile.isEnabled) {
+                                            if (russian) "Выключить профиль" else "Disable profile"
+                                        } else {
+                                            if (russian) "Включить профиль" else "Enable profile"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                notifications.forEach { notification ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                (if (russian) "Уведомление #" else "Notification #") + notification.seq,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(when (notification.operation) {
+                                Notification.Operation.INSTALL -> if (russian) "Установка профиля" else "Profile installation"
+                                Notification.Operation.ENABLE -> if (russian) "Включение профиля" else "Profile enable"
+                                Notification.Operation.DISABLE -> if (russian) "Отключение профиля" else "Profile disable"
+                                Notification.Operation.DELETE -> if (russian) "Удаление профиля" else "Profile deletion"
+                            })
+                            notification.iccid?.let { Text("ICCID ••••${it.takeLast(4)}", style = MaterialTheme.typography.bodySmall) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    enabled = connected && !busy,
+                                    onClick = { pendingNotificationAction = PendingNotificationAction(notification, process = true) }
+                                ) { Text(if (russian) "Обработать" else "Process") }
+                                OutlinedButton(
+                                    enabled = connected && !busy,
+                                    onClick = { pendingNotificationAction = PendingNotificationAction(notification, process = false) }
+                                ) { Text(if (russian) "Удалить" else "Remove") }
+                            }
+                        }
+                    }
+                }
+                if (notificationsLoaded && notifications.isEmpty()) {
+                    Text(if (russian) "Уведомлений нет" else "No notifications")
+                }
+                if (queryError.isNotBlank()) {
+                    Text(queryError, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+    pendingProfileAction?.let { profile ->
+        val currentlyEnabled = profile.isEnabled
+        AlertDialog(
+            onDismissRequest = { if (!busy) pendingProfileAction = null },
+            title = { Text(if (russian) "Изменить состояние профиля?" else "Change profile state?") },
+            text = {
+                Text(
+                    if (currentlyEnabled) {
                         if (russian) "Выключить профиль ${profile.displayName}? Это может повлиять на мобильную связь устройства."
                         else "Disable ${profile.displayName}? This may affect the device's mobile connectivity."
                     } else {
