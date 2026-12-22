@@ -106,6 +106,14 @@ internal class RemoteClient : RemoteLpaBackend {
         executeCommand("profile", if (enabled) "enable" else "disable", iccid)
     }
 
+    override suspend fun deleteProfile(iccid: String) {
+        executeCommand("profile", "delete", iccid)
+    }
+
+    override suspend fun setProfileNickname(iccid: String, nickname: String) {
+        executeCommand("profile", "nickname", iccid, nickname)
+    }
+
     override suspend fun downloadProfile(code: ActivationCode, confirmationCode: String?) {
         require(code.OID.isNullOrBlank()) {
             "This activation code contains an SM-DP+ OID, which the Remote backend does not support yet"

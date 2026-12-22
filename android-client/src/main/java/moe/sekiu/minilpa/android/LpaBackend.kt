@@ -13,6 +13,8 @@ internal interface LpaBackend : AutoCloseable {
     suspend fun readChipEid(): String
     suspend fun listProfiles(): List<EsimProfile>
     suspend fun setProfileEnabled(iccid: String, enabled: Boolean)
+    suspend fun deleteProfile(iccid: String)
+    suspend fun setProfileNickname(iccid: String, nickname: String)
     suspend fun downloadProfile(code: ActivationCode, confirmationCode: String?)
     suspend fun listNotifications(): List<Notification>
     suspend fun processNotification(sequence: Int)

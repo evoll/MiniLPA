@@ -12,6 +12,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Routes UI profile operations through a transport-independent `LpaBackend` contract; the authenticated Remote client is the current implementation.
 - Connects over WSS with a 10-second connection-establishment timeout and 15-second pairing/command response timeout, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
+- Renames profiles and deletes disabled profiles after explicit confirmation; ICCIDs are masked in the delete confirmation.
 - Lists remote profile-management notifications, masks ICCIDs in the display, and offers confirmed processing or removal. Processing warns that the profile or mobile connection may change.
 - Parses a manually entered activation code (`1$...`) or a QR activation code (`LPA:1$...`), including a zero-length MatchingID, and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes, search text, and backend error text are kept in memory only.
 - Enforces the 255-character activation-code limit, validates MatchingID characters, and ignores parameters after the fields defined by the current format, as required for forward-compatible parsing.
@@ -19,7 +20,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.
 
-Local Android eUICC support, profile rename/delete, and certificate pinning are not implemented. QR scanning delegates to Google Play services and does not request camera permission in this app; its scanner module must be available. Pasted-code entry remains available if the module is unavailable. Remote profile download and notification actions require a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
+Local Android eUICC support and certificate pinning are not implemented. QR scanning delegates to Google Play services and does not request camera permission in this app; its scanner module must be available. Pasted-code entry remains available if the module is unavailable. Remote profile download and notification actions require a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
 
 ## Build
 

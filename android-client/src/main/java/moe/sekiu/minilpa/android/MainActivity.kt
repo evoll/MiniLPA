@@ -115,6 +115,9 @@ private fun MainAppScreen(
     var pendingNotificationAction by remember { mutableStateOf<PendingNotificationAction?>(null) }
     var profileFilter by remember { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<EsimProfile?>(null) }
+    var pendingProfileDelete by remember { mutableStateOf<EsimProfile?>(null) }
+    var pendingNicknameEdit by remember { mutableStateOf<EsimProfile?>(null) }
+    var nicknameInput by remember { mutableStateOf("") }
     var activationInput by remember { mutableStateOf("") }
     var parsedActivationCode by remember { mutableStateOf<ActivationCode?>(null) }
     var confirmationCode by remember { mutableStateOf("") }
@@ -132,6 +135,8 @@ private fun MainAppScreen(
             pendingNotificationAction = null
             profileFilter = ""
             pendingProfileAction = null
+            pendingProfileDelete = null
+            pendingNicknameEdit = null
             pendingProfileDownload = null
             activationInput = ""
             parsedActivationCode = null
@@ -183,6 +188,8 @@ private fun MainAppScreen(
                             pendingNotificationAction = null
                             profileFilter = ""
                             pendingProfileAction = null
+                            pendingProfileDelete = null
+                            pendingNicknameEdit = null
                             pendingProfileDownload = null
                             activationInput = ""
                             parsedActivationCode = null
@@ -298,6 +305,8 @@ private fun MainAppScreen(
                                     pendingNotificationAction = null
                                     profileFilter = ""
                                     pendingProfileAction = null
+                                    pendingProfileDelete = null
+                                    pendingNicknameEdit = null
                                     pendingProfileDownload = null
                                     activationInput = ""
                                     parsedActivationCode = null
@@ -492,6 +501,19 @@ private fun MainAppScreen(
                                     )
                                 }
                             }
+                            OutlinedButton(
+                                enabled = connected && !busy,
+                                onClick = {
+                                    nicknameInput = profile.nickname.orEmpty()
+                                    pendingNicknameEdit = profile
+                                }
+                            ) { Text(if (russian) "Изменить имя" else "Edit name") }
+                            if (profile.isDisabled) {
+                                OutlinedButton(
+                                    enabled = connected && !busy,
+                                    onClick = { pendingProfileDelete = profile }
+                                ) { Text(if (russian) "Удалить профиль" else "Delete profile") }
+                            }
                         }
                     }
                 }
@@ -569,6 +591,85 @@ private fun MainAppScreen(
             },
             dismissButton = {
                 TextButton(enabled = !busy, onClick = { pendingProfileAction = null }) {
+                    Text(if (russian) "Отмена" else "Cancel")
+                }
+            }
+        )
+    }
+
+    pendingNicknameEdit?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) pendingNicknameEdit = null },
+            title = { Text(if (russian) "Имя профиля" else "Profile name") },
+            text = {
+                OutlinedTextField(
+                    value = nicknameInput,
+                    onValueChange = { nicknameInput = it },
+                    label = { Text(if (russian) "Локальная метка" else "Local nickname") },
+                    singleLine = true,
+                    enabled = !busy
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !busy && nicknameInput != profile.nickname.orEmpty(), onClick = {
+                    pendingNicknameEdit = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            backend.setProfileNickname(profile.iccid, nicknameInput)
+                            profiles = backend.listProfiles()
+                            queryError = if (russian) "Имя профиля обновлено" else "Profile name updated"
+                        } catch (failure: Exception) {
+                            failure.rethrowNonTimeoutCancellation()
+                            applyConnectionState(backend.isConnected)
+                            queryError = (if (russian) "Не удалось изменить имя профиля" else "Could not update profile name") +
+                                ": ${failure.message ?: failure::class.simpleName}"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) { Text(if (russian) "Сохранить" else "Save") }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { pendingNicknameEdit = null }) {
+                    Text(if (russian) "Отмена" else "Cancel")
+                }
+            }
+        )
+    }
+
+    pendingProfileDelete?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) pendingProfileDelete = null },
+            title = { Text(if (russian) "Удалить профиль eSIM?" else "Delete eSIM profile?") },
+            text = {
+                Text(
+                    if (russian) "Удалить отключённый профиль «${profile.displayName}» (ICCID ••••${profile.iccid.takeLast(4)})? Это действие нельзя отменить."
+                    else "Delete the disabled profile “${profile.displayName}” (ICCID ••••${profile.iccid.takeLast(4)})? This cannot be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    pendingProfileDelete = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            backend.deleteProfile(profile.iccid)
+                            profiles = backend.listProfiles()
+                            queryError = if (russian) "Профиль удалён" else "Profile deleted"
+                        } catch (failure: Exception) {
+                            failure.rethrowNonTimeoutCancellation()
+                            applyConnectionState(backend.isConnected)
+                            queryError = (if (russian) "Не удалось удалить профиль" else "Could not delete profile") +
+                                ": ${failure.message ?: failure::class.simpleName}"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) { Text(if (russian) "Удалить" else "Delete") }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { pendingProfileDelete = null }) {
                     Text(if (russian) "Отмена" else "Cancel")
                 }
             }
