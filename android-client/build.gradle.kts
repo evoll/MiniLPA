@@ -52,7 +52,11 @@ val verifyAndroidLpacAssets = tasks.register("verifyAndroidLpacAssets") {
         }
     }
 }
-tasks.named("preBuild").configure { dependsOn(verifyAndroidLpacAssets) }
+tasks.configureEach {
+    if (name.startsWith("assemble") || name.startsWith("bundle")) {
+        dependsOn(verifyAndroidLpacAssets)
+    }
+}
 
 dependencies {
     implementation(project(":remote-protocol"))
