@@ -42,6 +42,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.sekiu.minilpa.model.ActivationCode
+import moe.sekiu.minilpa.model.Notification
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -93,6 +94,7 @@ private fun MainAppScreen(
     var version by remember { mutableStateOf("") }
     var chipEid by remember { mutableStateOf("") }
     var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
+    var notifications by remember { mutableStateOf<List<Notification>>(emptyList()) }
     var profileFilter by rememberSaveable { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
     var activationInput by remember { mutableStateOf("") }
@@ -107,6 +109,7 @@ private fun MainAppScreen(
             version = ""
             chipEid = ""
             profiles = emptyList()
+            notifications = emptyList()
             profileFilter = ""
             pendingProfileAction = null
             pendingProfileDownload = null
@@ -148,6 +151,7 @@ private fun MainAppScreen(
                             version = ""
                             chipEid = ""
                             profiles = emptyList()
+                            notifications = emptyList()
                             profileFilter = ""
                             pendingProfileAction = null
                             pendingProfileDownload = null
@@ -259,6 +263,7 @@ private fun MainAppScreen(
                                     version = ""
                                     chipEid = ""
                                     profiles = emptyList()
+                                    notifications = emptyList()
                                     profileFilter = ""
                                     pendingProfileAction = null
                                     pendingProfileDownload = null
@@ -370,6 +375,20 @@ private fun MainAppScreen(
                     }) {
                         Text(if (russian) "Профили" else "Profiles")
                     }
+                    OutlinedButton(enabled = connected && !busy, onClick = {
+                        runCommand(
+                            client, scope, { busy = it }, { applyConnectionState(it) },
+                            if (russian) "Не удалось получить уведомления" else "Could not read notifications",
+                            { queryError = it },
+                            "notification", "list",
+                            onSuccess = { data ->
+                                notifications = Json.decodeFromJsonElement<List<Notification>>(data)
+                                queryError = ""
+                            }
+                        )
+                    }) {
+                        Text(if (russian) "Уведомления" else "Notifications")
+                    }
                 }
                 if (profiles.isNotEmpty()) {
                     OutlinedTextField(
@@ -411,6 +430,23 @@ private fun MainAppScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+                notifications.forEach { notification ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                (if (russian) "Уведомление #" else "Notification #") + notification.seq,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(when (notification.operation) {
+                                Notification.Operation.INSTALL -> if (russian) "Установка профиля" else "Profile installation"
+                                Notification.Operation.ENABLE -> if (russian) "Включение профиля" else "Profile enable"
+                                Notification.Operation.DISABLE -> if (russian) "Отключение профиля" else "Profile disable"
+                                Notification.Operation.DELETE -> if (russian) "Удаление профиля" else "Profile deletion"
+                            })
+                            notification.iccid?.let { Text("ICCID ••••${it.takeLast(4)}", style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                 }
