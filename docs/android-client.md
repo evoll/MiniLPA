@@ -12,11 +12,11 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Connects over WSS with the integrated server's pairing token, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
 - Lists remote profile-management notifications, masks ICCIDs in the display, and offers confirmed processing or removal. Processing warns that the profile or mobile connection may change.
-- Parses a pasted LPA activation code and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes are kept in memory only.
+- Parses a pasted or QR-scanned LPA activation code and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes are kept in memory only.
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.
 
-Local Android eUICC support, QR camera scanning, profile rename/delete, and certificate pinning are not implemented. Remote profile download and notification actions require a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
+Local Android eUICC support, profile rename/delete, and certificate pinning are not implemented. QR scanning delegates to Google Play services and does not request camera permission in this app; its scanner module must be available. Pasted-code entry remains available if the module is unavailable. Remote profile download and notification actions require a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
 
 ## Build
 
@@ -32,9 +32,11 @@ The APK output is under `android-client/build/outputs/apk/debug/`. CI builds and
 
 1. Validate the authenticated transport against the integrated desktop service.
 2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Define a reader interface for Android OMAPI/UICC, USB CCID, BLE hardware, and eSIM MiniLPA Remote. Verify each adapter's permissions, hardware requirements, and protocol before selecting implementation targets.
-3. Validate Remote profile download against a compatible service and eUICC, then add notification handling. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
+3. Validate Remote profile download and notification actions against a compatible service and eUICC. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
 4. Add device/emulator coverage and prepare a signed release APK.
 
 ## Reference review
+
+QR scanning uses the [Google Code Scanner API](https://developers.google.com/ml-kit/vision/barcode-scanning/code-scanner), which returns the recognized code to the app through Google Play services.
 
 [NekokoLPA 2](https://github.com/iebb/NekokoLPA2) demonstrates a unified reader model across Android SIM slots, USB CCID, Bluetooth LE, and remote readers, plus QR/image/text activation-code input and profile management. Its [remote-reader adapter](https://github.com/iebb/NekokoLPA2/blob/master/lib/adapter/remote/remocard_adapter.dart) uses a separate HTTP RemoCard protocol; it is not wire-compatible with eSIM MiniLPA Remote's `/MiniLPA/` WebSocket contract. Its Android hardware implementations are Flutter plugins, so they cannot be dropped into this Kotlin app directly. The comparison now includes OpenEUICC/EasyEUICC, Infineon LPA, lpac/EasyLPAC, HyperLPA, RemoCard, reader hardware, and root modules. NekokoLPA's profile-download flow distinguishes **Cancel** (reject) from **Later** (ask the carrier to retain the activation code, when supported); preserve that distinction in our future activation flow.

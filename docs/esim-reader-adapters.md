@@ -59,7 +59,7 @@ Do not copy an adapter implementation until its dependency and license boundary 
 3. Prototype USB CCID with one documented adapter and one external eUICC; test USB permission lifecycle, APDU round trips, cancellation, and unplug/replug.
 4. Prototype OMAPI separately on a device with a known accessible eUICC and record signing/ARA-M constraints. Do not make it a dependency for Remote or USB.
 5. Add BLE only against an identified adapter and public protocol or vendor SDK with compatible licensing.
-6. Add local-reader activation-code import, QR scanning, and profile downloads only after the selected reader path passes tests. Remote text-code downloads are available through the authenticated Remote backend. Distinguish reject from later/postpone, and verify carrier support before claiming postponement.
+6. Add local-reader activation-code import and profile downloads only after the selected reader path passes tests. Remote accepts pasted or QR-scanned activation codes through the authenticated backend. Distinguish reject from later/postpone, and verify carrier support before claiming postponement.
 
 ## Sources
 

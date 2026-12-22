@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import com.google.android.gms.mlkit.codescanner.GmsBarcodeScannerOptions
+import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import moe.sekiu.minilpa.model.ActivationCode
 import moe.sekiu.minilpa.model.Notification
 import java.util.Locale
@@ -82,6 +86,16 @@ private fun MainAppScreen(
     saveRemoteEnabled: (Boolean) -> Unit
 ) {
     val russian = remember { Locale.getDefault().language == "ru" }
+    val context = LocalContext.current
+    val scannerOptions = remember {
+        GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .enableAutoZoom()
+            .build()
+    }
+    val barcodeScanner = remember(context, scannerOptions) {
+        GmsBarcodeScanning.getClient(context, scannerOptions)
+    }
     val client = remember { RemoteClient() }
     val scope = rememberCoroutineScope()
     var host by rememberSaveable { mutableStateOf(initialHost) }
@@ -90,6 +104,7 @@ private fun MainAppScreen(
     var remoteEnabled by rememberSaveable { mutableStateOf(initialRemoteEnabled) }
     var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var scanningCode by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf(if (russian) "Не подключено" else "Not connected") }
     var version by remember { mutableStateOf("") }
     var chipEid by remember { mutableStateOf("") }
@@ -308,16 +323,41 @@ private fun MainAppScreen(
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedButton(
-                    enabled = !busy && activationInput.isNotBlank(),
-                    onClick = {
-                        parsedActivationCode = ActivationCode.of(activationInput)
-                        confirmationCode = ""
-                        queryError = if (parsedActivationCode == null) {
-                            if (russian) "Неверный формат кода активации" else "Invalid activation-code format"
-                        } else ""
-                    }
-                ) { Text(if (russian) "Проверить код" else "Parse code") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        enabled = !busy && !scanningCode && activationInput.isNotBlank(),
+                        onClick = {
+                            parsedActivationCode = ActivationCode.of(activationInput)
+                            confirmationCode = ""
+                            queryError = if (parsedActivationCode == null) {
+                                if (russian) "Неверный формат кода активации" else "Invalid activation-code format"
+                            } else ""
+                        }
+                    ) { Text(if (russian) "Проверить код" else "Parse code") }
+                    OutlinedButton(
+                        enabled = !busy && !scanningCode,
+                        onClick = {
+                            scanningCode = true
+                            barcodeScanner.startScan()
+                                .addOnSuccessListener { barcode ->
+                                    val rawValue = barcode.rawValue.orEmpty()
+                                    activationInput = rawValue
+                                    parsedActivationCode = ActivationCode.of(rawValue)
+                                    confirmationCode = ""
+                                    queryError = if (parsedActivationCode == null) {
+                                        if (russian) "QR-код не содержит допустимый код активации LPA" else "QR code does not contain a valid LPA activation code"
+                                    } else ""
+                                    scanningCode = false
+                                }
+                                .addOnCanceledListener { scanningCode = false }
+                                .addOnFailureListener { failure ->
+                                    queryError = (if (russian) "Не удалось запустить сканер QR" else "Could not start QR scanner") +
+                                        ": ${failure.message ?: failure::class.simpleName}"
+                                    scanningCode = false
+                                }
+                        }
+                    ) { Text(if (scanningCode) if (russian) "Сканирование…" else "Scanning…" else if (russian) "Сканировать QR" else "Scan QR") }
+                }
                 parsedActivationCode?.let { code ->
                     Text((if (russian) "Сервер SM-DP+: " else "SM-DP+ server: ") + code.SMDP)
                     OutlinedTextField(

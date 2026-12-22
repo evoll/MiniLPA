@@ -22,7 +22,7 @@ See the [WebSocket protocol documentation](docs/remote-protocol.md) for the clie
 
 The desktop app has an optional Remote server mode in **Settings → Backend**. It listens on loopback only and generates a new authentication token each time it starts. To connect Android or another device, put a TLS reverse proxy in front of it and enter the token in the Remote client. The desktop client supports WSS by default and WS for explicitly trusted networks. The service is under development and is not yet a release-ready hosted service.
 
-The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers authenticated WSS, profile search and toggling, confirmed notification processing/removal, and a confirmed Remote profile-download request from a pasted activation code. Local Android eUICC readers and QR camera scanning remain under development. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). It is not a release build yet.
+The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers authenticated WSS, profile search and toggling, confirmed notification processing/removal, and confirmed Remote profile downloads from pasted or scanned LPA activation codes. Local Android eUICC readers remain under development. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). It is not a release build yet.
 
 ## Installation
 
