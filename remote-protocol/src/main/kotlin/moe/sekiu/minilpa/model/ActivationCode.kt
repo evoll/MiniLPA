@@ -9,7 +9,7 @@ data class ActivationCode(
 ) {
     companion object {
         private val ACTIVATION_CODE_REGEX = Regex(
-            "LPA:1\\$(?<SMDP>[^$]*)\\$(?<MatchingID>[^$]*)(?:\\$(?<OID>[^$]*))?(?:\\$(?<ReqConCode>1))?"
+            "(?:LPA:)?1\\$(?<SMDP>[^$]*)\\$(?<MatchingID>[^$]*)(?:\\$(?<OID>[^$]*))?(?:\\$(?<ReqConCode>1))?"
         )
 
         fun of(input: String): ActivationCode? {

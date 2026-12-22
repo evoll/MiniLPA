@@ -13,7 +13,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Connects over WSS with the integrated server's pairing token, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
 - Lists remote profile-management notifications, masks ICCIDs in the display, and offers confirmed processing or removal. Processing warns that the profile or mobile connection may change.
-- Parses a pasted or QR-scanned LPA activation code, including a zero-length MatchingID, and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes are kept in memory only.
+- Parses a manually entered activation code (`1$...`) or a QR activation code (`LPA:1$...`), including a zero-length MatchingID, and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes are kept in memory only.
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.
 
