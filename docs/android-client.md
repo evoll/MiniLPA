@@ -34,12 +34,12 @@ bash ./gradlew :android-client:verifyAndroidLpacAssets :android-client:assembleD
 
 The LPAC script checks out the exact upstream revision `c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`, cross-builds `arm64-v8a` and `x86_64`, and places the executable and applicable license texts under `android-client/src/main/assets/lpac/`. LPAC 2.3.0 statically links its APDU and HTTP stdio drivers into the executable; it does not install separate driver shared libraries. The script preserves source and build directories under `build/android-lpac/`; inspect and resolve local source modifications instead of deleting that checkout. The generated runtime assets are ignored by Git. Gradle verifies the expected files for both ABIs before assembling.
 
-The APK output is under `android-client/build/outputs/apk/debug/`. CI builds the LPAC runtime first and archives the debug APK for pull-request validation. Packaging the runtime does not yet mean Android starts LPAC or connects its stdio requests to USB CCID; that process bridge and local profile operations remain future work.
+The APK output is under `android-client/build/outputs/apk/debug/`. CI builds the LPAC runtime first and archives the debug APK for pull-request validation. Android now extracts the selected ABI executable into app-private storage and provides a single JSONL process dispatcher with a callback for APDU and HTTP requests. No production callback is connected yet: USB CCID session handling, Android HTTP dispatch, and local profile operations remain future work.
 
 ## Next milestones
 
 1. Validate the authenticated transport against the integrated desktop service.
-2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Connect the current USB CCID ATR probe to the packaged LPAC process using a serialized stdio dispatcher, then validate it with a named reader/eUICC pair. Implement Android OMAPI/UICC behind the existing `LpaBackend` contract only after checking device authorization. Add BLE only for a named, documented reader.
+2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Connect the serialized LPAC dispatcher to a retained USB CCID `CardSession` and Android HTTP client, then validate it with a named reader/eUICC pair. Implement Android OMAPI/UICC behind the existing `LpaBackend` contract only after checking device authorization. Add BLE only for a named, documented reader.
 3. Validate Remote profile download and notification actions against a compatible service and eUICC. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
 4. Add device/emulator coverage and prepare a signed release APK.
 
