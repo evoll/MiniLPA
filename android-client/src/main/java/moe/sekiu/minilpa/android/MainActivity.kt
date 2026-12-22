@@ -23,10 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -97,6 +99,7 @@ private fun MainAppScreen(
         GmsBarcodeScanning.getClient(context, scannerOptions)
     }
     val client = remember { RemoteClient() }
+    val socketConnected by client.connectionState.collectAsState()
     val scope = rememberCoroutineScope()
     var host by rememberSaveable { mutableStateOf(initialHost) }
     var port by rememberSaveable { mutableStateOf(initialPort) }
@@ -135,6 +138,13 @@ private fun MainAppScreen(
             activationInput = ""
             parsedActivationCode = null
             confirmationCode = ""
+        }
+    }
+
+    LaunchedEffect(socketConnected) {
+        if (!socketConnected && connected) {
+            applyConnectionState(false)
+            message = if (russian) "Соединение с Remote потеряно" else "Remote connection lost"
         }
     }
 

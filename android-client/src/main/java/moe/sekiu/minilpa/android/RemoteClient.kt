@@ -9,12 +9,19 @@ import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope
 import moe.sekiu.minilpa.remote.protocol.RemoteProtocol
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -22,11 +29,15 @@ import kotlinx.serialization.json.jsonPrimitive
 
 internal class RemoteClient : AutoCloseable {
     private val requestMutex = Mutex()
+    private val connectionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mutableConnectionState = MutableStateFlow(false)
+    val connectionState = mutableConnectionState.asStateFlow()
     private val http = HttpClient(CIO) {
         install(HttpTimeout) { connectTimeoutMillis = RemoteProtocol.CONNECT_TIMEOUT_MILLIS }
         install(WebSockets) { pingIntervalMillis = 20_000 }
     }
-    private var session: DefaultClientWebSocketSession? = null
+    @Volatile private var session: DefaultClientWebSocketSession? = null
+    private var closeMonitor: Job? = null
     val isConnected: Boolean get() = session != null
 
     suspend fun connect(hostInput: String, port: Int, tokenInput: String): String {
@@ -58,11 +69,19 @@ internal class RemoteClient : AutoCloseable {
             check(accepted) { "Remote LPA rejected authentication" }
             val old = session
             session = candidate
+            mutableConnectionState.value = true
+            closeMonitor?.cancel()
+            closeMonitor = connectionScope.launch {
+                candidate.closeReason.await()
+                if (session === candidate) {
+                    session = null
+                    mutableConnectionState.value = false
+                }
+            }
             old?.close()
             return command("version").toDisplayString()
         } catch (failure: Throwable) {
-            candidate.close()
-            if (session === candidate) session = null
+            if (session === candidate) disconnect() else candidate.close()
             throw failure
         }
     }
@@ -99,12 +118,16 @@ internal class RemoteClient : AutoCloseable {
     }
 
     fun disconnect() {
+        closeMonitor?.cancel()
+        closeMonitor = null
         session?.cancel()
         session = null
+        mutableConnectionState.value = false
     }
 
     override fun close() {
         disconnect()
+        connectionScope.cancel()
         http.close()
     }
 
