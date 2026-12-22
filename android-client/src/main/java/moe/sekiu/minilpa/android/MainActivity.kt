@@ -95,6 +95,7 @@ private fun MainAppScreen(
     var chipEid by remember { mutableStateOf("") }
     var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<Notification>>(emptyList()) }
+    var notificationsLoaded by remember { mutableStateOf(false) }
     var profileFilter by rememberSaveable { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
     var activationInput by remember { mutableStateOf("") }
@@ -110,6 +111,7 @@ private fun MainAppScreen(
             chipEid = ""
             profiles = emptyList()
             notifications = emptyList()
+            notificationsLoaded = false
             profileFilter = ""
             pendingProfileAction = null
             pendingProfileDownload = null
@@ -152,6 +154,7 @@ private fun MainAppScreen(
                             chipEid = ""
                             profiles = emptyList()
                             notifications = emptyList()
+                            notificationsLoaded = false
                             profileFilter = ""
                             pendingProfileAction = null
                             pendingProfileDownload = null
@@ -264,6 +267,7 @@ private fun MainAppScreen(
                                     chipEid = ""
                                     profiles = emptyList()
                                     notifications = emptyList()
+                                    notificationsLoaded = false
                                     profileFilter = ""
                                     pendingProfileAction = null
                                     pendingProfileDownload = null
@@ -383,6 +387,7 @@ private fun MainAppScreen(
                             "notification", "list",
                             onSuccess = { data ->
                                 notifications = Json.decodeFromJsonElement<List<Notification>>(data)
+                                notificationsLoaded = true
                                 queryError = ""
                             }
                         )
@@ -449,6 +454,9 @@ private fun MainAppScreen(
                             notification.iccid?.let { Text("ICCID ••••${it.takeLast(4)}", style = MaterialTheme.typography.bodySmall) }
                         }
                     }
+                }
+                if (notificationsLoaded && notifications.isEmpty()) {
+                    Text(if (russian) "Уведомлений нет" else "No notifications")
                 }
                 if (queryError.isNotBlank()) {
                     Text(queryError, style = MaterialTheme.typography.bodySmall)
