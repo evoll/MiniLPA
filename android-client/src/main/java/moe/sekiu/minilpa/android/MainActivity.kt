@@ -724,3 +724,14 @@ private fun runBackendOperation(
             operation()
         } catch (failure: Exception) {
             failure.rethrowNonTimeoutCancellation()
+            setConnected(backend.isConnected)
+            setError("$failurePrefix: ${failure.message ?: failure::class.simpleName}")
+        } finally {
+            setBusy(false)
+        }
+    }
+}
+
+private fun Exception.rethrowNonTimeoutCancellation() {
+    if (this is CancellationException && this !is TimeoutCancellationException) throw this
+}
