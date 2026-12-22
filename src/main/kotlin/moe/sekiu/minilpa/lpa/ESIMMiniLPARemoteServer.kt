@@ -19,7 +19,6 @@ import java.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import moe.sekiu.minilpa.json
@@ -48,7 +47,7 @@ object ESIMMiniLPARemoteServer : AutoCloseable
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes)
         val candidate = embeddedServer(CIO, host = "127.0.0.1", port = port) {
             install(WebSockets) {
-                maxFrameSize = MAX_FRAME_SIZE
+                maxFrameSize = RemoteProtocol.MAX_FRAME_SIZE_BYTES
             }
             routing {
                 webSocket(RemoteProtocol.WEBSOCKET_PATH) {
@@ -116,13 +115,11 @@ object ESIMMiniLPARemoteServer : AutoCloseable
                     continue
                 }
 
-                val arguments = request.data as? JsonArray
-                if (arguments == null || arguments.isEmpty() || arguments.any { it !is JsonPrimitive || !it.isString })
-                {
+                val command = try { RemoteProtocol.decodeExecuteArguments(request) }
+                catch (_ : IllegalArgumentException) {
                     sendError(request.id, "Invalid command arguments")
                     continue
                 }
-                val command = arguments.map { (it as JsonPrimitive).content }
                 if (!isSupportedCommand(command))
                 {
                     sendError(request.id, "Unsupported LPA command")
@@ -215,6 +212,4 @@ object ESIMMiniLPARemoteServer : AutoCloseable
     {
         send(RemoteProtocol.encode(RemoteEnvelope(RemoteEnvelope.Type.ERROR, JsonPrimitive(message), id)))
     }
-
-    private const val MAX_FRAME_SIZE = 65_536L
 }

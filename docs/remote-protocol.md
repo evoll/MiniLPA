@@ -22,7 +22,7 @@ The server replies with a `pair` envelope using the same `id` and `data` contain
 
 ## Commands
 
-Authenticated `execute` messages carry an array of `lpac` command arguments. For example:
+Every envelope must include a UUID `id`. Authenticated `execute` messages carry a non-empty array of string `lpac` command arguments; malformed arrays and frames without a valid id are rejected by the shared protocol decoder. For example:
 
 ```json
 {
@@ -34,7 +34,7 @@ Authenticated `execute` messages carry an array of `lpac` command arguments. For
 
 The server returns an `execute` envelope with the same `id`. Its `data` is an `LPACIO` object with the existing `type` and `payload` structure. Errors use an `error` envelope with the matching `id`. The desktop server serializes LPA operations to prevent simultaneous commands from using the same local `lpac` process context.
 
-Messages are UTF-8 JSON text frames. Frames larger than 65,536 bytes are rejected. The WebSocket path and timeout values are defined in the shared `remote-protocol` Gradle module.
+Messages are UTF-8 JSON text frames. Frames larger than 65,536 bytes are rejected using a limit defined in the shared `remote-protocol` Gradle module. The same module validates envelope ids and execute argument shape for both clients and the desktop server.
 
 ## Security and deployment
 
