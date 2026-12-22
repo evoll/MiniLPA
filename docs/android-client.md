@@ -32,7 +32,7 @@ pwsh ./scripts/Build-AndroidLpac.ps1
 bash ./gradlew :android-client:assembleDebug
 ```
 
-The LPAC script checks out the exact upstream revision `c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`, cross-builds `arm64-v8a` and `x86_64`, and places the executable, APDU/HTTP stdio drivers, and applicable license texts under `android-client/src/main/assets/lpac/`. It preserves the source and build directories under `build/android-lpac/`; inspect and resolve local source modifications instead of deleting that checkout. The generated runtime assets are ignored by Git. Gradle verifies the expected files for both ABIs before assembling.
+The LPAC script checks out the exact upstream revision `c2fcf5e4b21c712d54e35a11da2ad9ad134fb821`, cross-builds `arm64-v8a` and `x86_64`, and places the executable and applicable license texts under `android-client/src/main/assets/lpac/`. LPAC 2.3.0 statically links its APDU and HTTP stdio drivers into the executable; it does not install separate driver shared libraries. The script preserves source and build directories under `build/android-lpac/`; inspect and resolve local source modifications instead of deleting that checkout. The generated runtime assets are ignored by Git. Gradle verifies the expected files for both ABIs before assembling.
 
 The APK output is under `android-client/build/outputs/apk/debug/`. CI builds the LPAC runtime first and archives the debug APK for pull-request validation. Packaging the runtime does not yet mean Android starts LPAC or connects its stdio requests to USB CCID; that process bridge and local profile operations remain future work.
 

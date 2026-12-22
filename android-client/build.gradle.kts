@@ -33,8 +33,6 @@ android {
 val lpacRuntimeAbis = listOf("arm64-v8a", "x86_64")
 val lpacRuntimeFiles = listOf(
     "executables/lpac",
-    "executables/driver/driver_apdu_stdio.so",
-    "executables/driver/driver_http_stdio.so",
     "licenses/AGPL-3.0-only.txt",
     "licenses/LGPL-2.1-only.txt",
     "licenses/MIT.txt",

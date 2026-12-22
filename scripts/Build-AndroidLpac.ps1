@@ -85,6 +85,7 @@ foreach ($targetAbi in $Abi) {
         "-DCMAKE_BUILD_TYPE=Release",
         "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
         "-DSTANDALONE_MODE=ON",
+        "-DLPAC_DYNAMIC_DRIVERS=OFF",
         "-DLPAC_WITH_APDU_PCSC=OFF",
         "-DLPAC_WITH_APDU_AT=OFF",
         "-DLPAC_WITH_APDU_GBINDER=OFF",
@@ -104,9 +105,7 @@ foreach ($targetAbi in $Abi) {
 
     $runtimeDirectory = Join-Path $assetDirectory "executables"
     $requiredFiles = @(
-        (Join-Path $runtimeDirectory "lpac"),
-        (Join-Path $runtimeDirectory "driver/driver_apdu_stdio.so"),
-        (Join-Path $runtimeDirectory "driver/driver_http_stdio.so")
+        (Join-Path $runtimeDirectory "lpac")
     )
     foreach ($requiredFile in $requiredFiles) {
         if (-not (Test-Path $requiredFile -PathType Leaf)) {
