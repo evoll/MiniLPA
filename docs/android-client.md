@@ -9,6 +9,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Stores the remote host and port in app preferences and encrypts the server token with an AES-GCM key held by Android Keystore.
 - Uses the eSIM MiniLPA project logo for the Android adaptive launcher icon.
 - Keeps Remote as an optional backend that can be enabled or disabled in the main app.
+- Routes UI profile operations through a transport-independent `LpaBackend` contract; the authenticated Remote client is the current implementation.
 - Connects over WSS with the integrated server's pairing token, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
 - Lists remote profile-management notifications, masks ICCIDs in the display, and offers confirmed processing or removal. Processing warns that the profile or mobile connection may change.
@@ -31,7 +32,7 @@ The APK output is under `android-client/build/outputs/apk/debug/`. CI builds and
 ## Next milestones
 
 1. Validate the authenticated transport against the integrated desktop service.
-2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Define a reader interface for Android OMAPI/UICC, USB CCID, BLE hardware, and eSIM MiniLPA Remote. Verify each adapter's permissions, hardware requirements, and protocol before selecting implementation targets.
+2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Implement Android OMAPI/UICC and USB CCID backends behind the existing `LpaBackend` contract, after verifying each adapter's permissions, hardware requirements, and protocol. Add BLE only for a named, documented reader.
 3. Validate Remote profile download and notification actions against a compatible service and eUICC. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
 4. Add device/emulator coverage and prepare a signed release APK.
 

@@ -36,17 +36,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
 import moe.sekiu.minilpa.model.ActivationCode
 import moe.sekiu.minilpa.model.Notification
 import java.util.Locale
@@ -98,8 +93,9 @@ private fun MainAppScreen(
     val barcodeScanner = remember(context, scannerOptions) {
         GmsBarcodeScanning.getClient(context, scannerOptions)
     }
-    val client = remember { RemoteClient() }
-    val socketConnected by client.connectionState.collectAsState()
+    val remoteBackend = remember { RemoteClient() }
+    val backend: LpaBackend = remoteBackend
+    val socketConnected by backend.connectionState.collectAsState()
     val scope = rememberCoroutineScope()
     var host by rememberSaveable { mutableStateOf(initialHost) }
     var port by rememberSaveable { mutableStateOf(initialPort) }
@@ -111,12 +107,12 @@ private fun MainAppScreen(
     var message by remember { mutableStateOf(if (russian) "Не подключено" else "Not connected") }
     var version by remember { mutableStateOf("") }
     var chipEid by remember { mutableStateOf("") }
-    var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
+    var profiles by remember { mutableStateOf<List<EsimProfile>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<Notification>>(emptyList()) }
     var notificationsLoaded by remember { mutableStateOf(false) }
     var pendingNotificationAction by remember { mutableStateOf<PendingNotificationAction?>(null) }
     var profileFilter by rememberSaveable { mutableStateOf("") }
-    var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
+    var pendingProfileAction by remember { mutableStateOf<EsimProfile?>(null) }
     var activationInput by remember { mutableStateOf("") }
     var parsedActivationCode by remember { mutableStateOf<ActivationCode?>(null) }
     var confirmationCode by remember { mutableStateOf("") }
@@ -148,7 +144,7 @@ private fun MainAppScreen(
         }
     }
 
-    DisposableEffect(client) { onDispose { client.close() } }
+    DisposableEffect(backend) { onDispose { backend.close() } }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
@@ -195,7 +191,7 @@ private fun MainAppScreen(
                             } else {
                                 if (russian) "Удалённый backend выключен" else "Remote backend disabled"
                             }
-                            client.disconnect()
+                            backend.disconnect()
                             saveRemoteEnabled(it)
                         },
                         enabled = !busy
@@ -248,7 +244,7 @@ private fun MainAppScreen(
                                     message = if (russian) "Введите токен аутентификации" else "Enter the authentication token"
                                     return@Button
                                 }
-                                client.disconnect()
+                                backend.disconnect()
                                 connected = false
                                 version = ""
                                 chipEid = ""
@@ -260,7 +256,7 @@ private fun MainAppScreen(
                                 message = if (russian) "Подключение…" else "Connecting…"
                                 scope.launch {
                                     try {
-                                        version = client.connect(host, numericPort, token)
+                                        version = remoteBackend.connect(host, numericPort, token)
                                         connected = true
                                         chipEid = ""
                                         profiles = emptyList()
@@ -289,7 +285,7 @@ private fun MainAppScreen(
                             OutlinedButton(
                                 enabled = !busy,
                                 onClick = {
-                                    client.disconnect()
+                                    backend.disconnect()
                                     connected = false
                                     version = ""
                                     chipEid = ""
@@ -406,25 +402,22 @@ private fun MainAppScreen(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = connected && !busy, onClick = {
-                        runCommand(
-                            client, scope, { busy = it }, { applyConnectionState(it) },
+                        runBackendOperation(
+                            backend, scope, { busy = it }, { applyConnectionState(it) },
                             if (russian) "Не удалось получить сведения о чипе" else "Could not read chip information",
                             { queryError = it },
-                            "chip", "info",
-                            onSuccess = { data -> chipEid = data.jsonObject["eidValue"]?.jsonPrimitive?.content.orEmpty() },
+                            operation = { chipEid = backend.readChipEid() }
                         )
                     }) {
                         Text(if (russian) "Чип" else "Chip")
                     }
                     OutlinedButton(enabled = connected && !busy, onClick = {
-                        runCommand(
-                            client, scope, { busy = it }, { applyConnectionState(it) },
+                        runBackendOperation(
+                            backend, scope, { busy = it }, { applyConnectionState(it) },
                             if (russian) "Не удалось получить список профилей" else "Could not read profiles",
                             { queryError = it },
-                            "profile", "list",
-                            onSuccess = { data ->
-                                profiles = runCatching { Json.decodeFromJsonElement<List<RemoteProfile>>(data) }
-                                    .getOrDefault(emptyList())
+                            operation = {
+                                profiles = backend.listProfiles()
                                 queryError = if (profiles.isEmpty()) {
                                     if (russian) "Список профилей пуст или формат ответа неизвестен" else "Profile list is empty or has an unknown response format"
                                 } else ""
@@ -434,13 +427,12 @@ private fun MainAppScreen(
                         Text(if (russian) "Профили" else "Profiles")
                     }
                     OutlinedButton(enabled = connected && !busy, onClick = {
-                        runCommand(
-                            client, scope, { busy = it }, { applyConnectionState(it) },
+                        runBackendOperation(
+                            backend, scope, { busy = it }, { applyConnectionState(it) },
                             if (russian) "Не удалось получить уведомления" else "Could not read notifications",
                             { queryError = it },
-                            "notification", "list",
-                            onSuccess = { data ->
-                                notifications = Json.decodeFromJsonElement<List<Notification>>(data)
+                            operation = {
+                                notifications = backend.listNotifications()
                                 notificationsLoaded = true
                                 queryError = ""
                             }
@@ -550,11 +542,11 @@ private fun MainAppScreen(
                     busy = true
                     scope.launch {
                         try {
-                            client.command("profile", if (currentlyEnabled) "disable" else "enable", profile.iccid)
-                            profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
+                            backend.setProfileEnabled(profile.iccid, enabled = !currentlyEnabled)
+                            profiles = backend.listProfiles()
                             queryError = ""
                         } catch (failure: Exception) {
-                            applyConnectionState(client.isConnected)
+                            applyConnectionState(backend.isConnected)
                             queryError = (if (russian) "Не удалось изменить профиль" else "Could not change profile") +
                                 ": ${failure.message ?: failure::class.simpleName}"
                         } finally {
@@ -594,16 +586,14 @@ private fun MainAppScreen(
                     busy = true
                     scope.launch {
                         try {
-                            val arguments = mutableListOf("profile", "download", "-s", code.SMDP, "-m", code.MatchingID)
-                            if (confirmationCode.isNotBlank()) arguments.addAll(listOf("-c", confirmationCode.trim()))
-                            client.command(*arguments.toTypedArray())
-                            profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
+                            backend.downloadProfile(code, confirmationCode.takeIf(String::isNotBlank))
+                            profiles = backend.listProfiles()
                             activationInput = ""
                             parsedActivationCode = null
                             confirmationCode = ""
                             queryError = if (russian) "Профиль загружен; проверьте его состояние в списке" else "Profile downloaded; check its state in the list"
                         } catch (failure: Exception) {
-                            applyConnectionState(client.isConnected)
+                            applyConnectionState(backend.isConnected)
                             queryError = (if (russian) "Не удалось загрузить профиль" else "Profile download failed") +
                                 ": ${failure.message ?: failure::class.simpleName}"
                         } finally {
@@ -656,15 +646,12 @@ private fun MainAppScreen(
                     busy = true
                     scope.launch {
                         try {
-                            client.command(
-                                "notification",
-                                if (action.process) "process" else "remove",
-                                notification.seq.toString()
-                            )
-                            notifications = Json.decodeFromJsonElement<List<Notification>>(client.command("notification", "list"))
+                            if (action.process) backend.processNotification(notification.seq)
+                            else backend.removeNotification(notification.seq)
+                            notifications = backend.listNotifications()
                             notificationsLoaded = true
                             if (action.process) {
-                                profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
+                                profiles = backend.listProfiles()
                             }
                             queryError = if (action.process) {
                                 if (russian) "Уведомление обработано" else "Notification processed"
@@ -672,7 +659,7 @@ private fun MainAppScreen(
                                 if (russian) "Уведомление удалено" else "Notification removed"
                             }
                         } catch (failure: Exception) {
-                            applyConnectionState(client.isConnected)
+                            applyConnectionState(backend.isConnected)
                             queryError = (if (action.process) {
                                 if (russian) "Не удалось обработать уведомление" else "Could not process notification"
                             } else {
@@ -707,23 +694,22 @@ private data class PendingNotificationAction(
     val process: Boolean
 )
 
-private fun runCommand(
-    client: RemoteClient,
+private fun runBackendOperation(
+    backend: LpaBackend,
     scope: kotlinx.coroutines.CoroutineScope,
     setBusy: (Boolean) -> Unit,
     setConnected: (Boolean) -> Unit,
     failurePrefix: String,
     setError: (String) -> Unit,
-    vararg command: String,
-    onSuccess: (JsonElement) -> Unit
+    operation: suspend () -> Unit
 ) {
     setBusy(true)
     scope.launch {
         try {
             setError("")
-            onSuccess(client.command(*command))
+            operation()
         } catch (failure: Exception) {
-            setConnected(client.isConnected)
+            setConnected(backend.isConnected)
             setError("$failurePrefix: ${failure.message ?: failure::class.simpleName}")
         } finally {
             setBusy(false)

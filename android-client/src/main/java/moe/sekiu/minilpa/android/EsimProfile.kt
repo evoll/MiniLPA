@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class RemoteProfile(
+internal data class EsimProfile(
     val iccid: String,
     @SerialName("profileState") val state: String = "unknown",
     @SerialName("profileName") val profileName: String? = null,

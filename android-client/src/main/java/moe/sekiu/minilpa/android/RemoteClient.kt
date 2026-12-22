@@ -9,38 +9,43 @@ import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope
-import moe.sekiu.minilpa.remote.protocol.RemoteProtocol
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import moe.sekiu.minilpa.model.ActivationCode
+import moe.sekiu.minilpa.model.Notification
+import moe.sekiu.minilpa.remote.protocol.RemoteEnvelope
+import moe.sekiu.minilpa.remote.protocol.RemoteProtocol
 
-internal class RemoteClient : AutoCloseable {
+internal class RemoteClient : RemoteLpaBackend {
+    private val responseJson = Json { ignoreUnknownKeys = true }
     private val requestMutex = Mutex()
     private val connectionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableConnectionState = MutableStateFlow(false)
-    val connectionState = mutableConnectionState.asStateFlow()
+    override val connectionState = mutableConnectionState.asStateFlow()
     private val http = HttpClient(CIO) {
         install(HttpTimeout) { connectTimeoutMillis = RemoteProtocol.CONNECT_TIMEOUT_MILLIS }
         install(WebSockets) { pingIntervalMillis = 20_000 }
     }
     @Volatile private var session: DefaultClientWebSocketSession? = null
     private var closeMonitor: Job? = null
-    val isConnected: Boolean get() = session != null
+    override val isConnected: Boolean get() = session != null
 
-    suspend fun connect(hostInput: String, port: Int, tokenInput: String): String {
+    override suspend fun connect(hostInput: String, port: Int, tokenInput: String): String {
         require(port in 1..65535) { "Port must be between 1 and 65535" }
         val token = tokenInput.trim()
         require(token.isNotEmpty()) { "Enter the authentication token" }
@@ -79,14 +84,48 @@ internal class RemoteClient : AutoCloseable {
                 }
             }
             old?.close()
-            return command("version").toDisplayString()
+            return version()
         } catch (failure: Throwable) {
             if (session === candidate) disconnect() else candidate.close()
             throw failure
         }
     }
 
-    suspend fun command(vararg args: String): JsonElement = requestMutex.withLock {
+    override suspend fun version(): String = executeCommand("version").toDisplayString()
+
+    override suspend fun readChipEid(): String = executeCommand("chip", "info")
+        .jsonObject["eidValue"]?.jsonPrimitive?.content.orEmpty()
+
+    override suspend fun listProfiles(): List<EsimProfile> = responseJson.decodeFromJsonElement(
+        executeCommand("profile", "list")
+    )
+
+    override suspend fun setProfileEnabled(iccid: String, enabled: Boolean) {
+        executeCommand("profile", if (enabled) "enable" else "disable", iccid)
+    }
+
+    override suspend fun downloadProfile(code: ActivationCode, confirmationCode: String?) {
+        require(!code.ReqConCode || !confirmationCode.isNullOrBlank()) {
+            "The activation code requires a carrier confirmation code"
+        }
+        val arguments = mutableListOf("profile", "download", "-s", code.SMDP, "-m", code.MatchingID)
+        confirmationCode?.takeIf(String::isNotBlank)?.let { arguments.addAll(listOf("-c", it.trim())) }
+        executeCommand(*arguments.toTypedArray())
+    }
+
+    override suspend fun listNotifications(): List<Notification> = responseJson.decodeFromJsonElement(
+        executeCommand("notification", "list")
+    )
+
+    override suspend fun processNotification(sequence: Int) {
+        executeCommand("notification", "process", sequence.toString())
+    }
+
+    override suspend fun removeNotification(sequence: Int) {
+        executeCommand("notification", "remove", sequence.toString())
+    }
+
+    private suspend fun executeCommand(vararg args: String): JsonElement = requestMutex.withLock {
         val active = session ?: error("Not connected")
         val request = RemoteProtocol.executeRequest(*args)
         try {
@@ -117,7 +156,7 @@ internal class RemoteClient : AutoCloseable {
         }
     }
 
-    fun disconnect() {
+    override fun disconnect() {
         closeMonitor?.cancel()
         closeMonitor = null
         session?.cancel()
