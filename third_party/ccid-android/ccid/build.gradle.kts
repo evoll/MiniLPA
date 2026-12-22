@@ -5,6 +5,11 @@ plugins {
 group = "io.ustun"
 version = "0.1.0"
 
+repositories {
+    google()
+    mavenCentral()
+}
+
 android {
     namespace = "io.ustun.ccid"
     compileSdk = 37
