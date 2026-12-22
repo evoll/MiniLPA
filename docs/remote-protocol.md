@@ -40,7 +40,7 @@ Messages are UTF-8 JSON text frames. Frames larger than 65,536 bytes are rejecte
 
 - The desktop service binds only to `127.0.0.1` and is opt-in. It stops when the user stops it or exits the app.
 - Put a TLS reverse proxy on the same host in front of the loopback listener, or connect a separate proxy to it through a protected tunnel. Do not expose the listener directly or send the bearer token over plain WS on an untrusted network.
-- The token is generated in memory and is not logged. The desktop client stores its configured token with the other local settings; Android stores it in app preferences.
+- The token is generated in memory and is not logged. The desktop client stores its configured token with the other local settings; Android encrypts it with an AES-GCM key held by Android Keystore.
 - Logs avoid recording command arguments, LPA output, activation data, EID, or ICCID.
 - The protocol authenticates possession of a shared token; it does not provide user accounts, token rotation without restarting, or certificate pinning.
 

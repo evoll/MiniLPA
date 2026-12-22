@@ -45,16 +45,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val preferences = getSharedPreferences("remote-endpoint", MODE_PRIVATE)
+        // Remove the token written by pre-Keystore versions of the Android client.
+        preferences.edit().remove("token").apply()
+        val tokenStore = RemoteTokenStore(this)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     MainAppScreen(
                         initialHost = preferences.getString("host", "") ?: "",
                         initialPort = preferences.getInt("port", 443).toString(),
-                        initialToken = preferences.getString("token", "") ?: "",
+                        initialToken = tokenStore.read(),
                         initialRemoteEnabled = preferences.getBoolean("remote-enabled", false),
                         saveEndpoint = { host, port, token ->
-                            preferences.edit().putString("host", host).putInt("port", port).putString("token", token).apply()
+                            preferences.edit().putString("host", host).putInt("port", port).apply()
+                            tokenStore.save(token)
                         },
                         saveRemoteEnabled = { enabled -> preferences.edit().putBoolean("remote-enabled", enabled).apply() }
                     )
@@ -70,7 +74,7 @@ private fun MainAppScreen(
     initialPort: String,
     initialToken: String,
     initialRemoteEnabled: Boolean,
-    saveEndpoint: (String, Int, String) -> Unit,
+    saveEndpoint: (String, Int, String) -> Boolean,
     saveRemoteEnabled: (Boolean) -> Unit
 ) {
     val russian = remember { Locale.getDefault().language == "ru" }
@@ -78,7 +82,7 @@ private fun MainAppScreen(
     val scope = rememberCoroutineScope()
     var host by rememberSaveable { mutableStateOf(initialHost) }
     var port by rememberSaveable { mutableStateOf(initialPort) }
-    var token by rememberSaveable { mutableStateOf(initialToken) }
+    var token by remember { mutableStateOf(initialToken) }
     var remoteEnabled by rememberSaveable { mutableStateOf(initialRemoteEnabled) }
     var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -208,12 +212,17 @@ private fun MainAppScreen(
                                     try {
                                         version = client.connect(host, numericPort, token)
                                         connected = true
-                                        message = if (russian) "Подключено" else "Connected"
                                         chipEid = ""
                                         profiles = emptyList()
                                         profileFilter = ""
                                         queryError = ""
-                                        saveEndpoint(host.trim(), numericPort, token)
+                                        val tokenSaved = saveEndpoint(host.trim(), numericPort, token)
+                                        message = when {
+                                            russian && tokenSaved -> "Подключено"
+                                            russian -> "Подключено; не удалось сохранить токен на устройстве"
+                                            tokenSaved -> "Connected"
+                                            else -> "Connected; token could not be saved on this device"
+                                        }
                                     } catch (failure: Exception) {
                                         connected = false
                                         message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +

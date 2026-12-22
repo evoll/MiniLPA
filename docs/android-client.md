@@ -6,7 +6,7 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 
 ## Current scope
 
-- Stores the remote host, port, and server token on the device.
+- Stores the remote host and port in app preferences and encrypts the server token with an AES-GCM key held by Android Keystore.
 - Uses the eSIM MiniLPA project logo for the Android adaptive launcher icon.
 - Keeps Remote as an optional backend that can be enabled or disabled in the main app.
 - Connects over WSS with the integrated server's pairing token, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
