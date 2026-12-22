@@ -6,7 +6,7 @@ This document describes the authenticated WebSocket protocol shared by the deskt
 
 ## Connection and authentication
 
-Clients connect to `/MiniLPA/`. Desktop can use `wss://` (default) or `ws://` when explicitly selected. Android requires `wss://`. On each server start, the desktop app generates a new 256-bit bearer token. The user must copy that token into each client. Stopping the service invalidates it; restarting creates a different token. The server does not save the token in settings.
+Clients connect to `/MiniLPA/`. Desktop can use `wss://` (default) or `ws://` when explicitly selected. Android requires `wss://`. Both clients bound WebSocket establishment to 10 seconds and pairing/command responses to 15 seconds. On each server start, the desktop app generates a new 256-bit bearer token. The user must copy that token into each client. Stopping the service invalidates it; restarting creates a different token. The server does not save the token in settings.
 
 Immediately after connecting, a client sends a `pair` envelope. Its `data` is an object containing `protocolVersion` and `token`:
 

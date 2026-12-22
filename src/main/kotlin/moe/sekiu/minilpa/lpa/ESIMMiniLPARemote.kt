@@ -55,7 +55,9 @@ class ESIMMiniLPARemote(val remoteCard : RemoteCard = RemoteCard("127.0.0.1", 80
         client = httpClient
         try
         {
-            val session = httpClient.webSocketSession(remoteCard.webSocketUrl)
+            val session = withTimeout(RemoteProtocol.CONNECT_TIMEOUT_MILLIS) {
+                httpClient.webSocketSession(remoteCard.webSocketUrl)
+            }
             wsSession = session
             val pairRequest = RemoteProtocol.pairRequest(remoteCard.token)
             val pairing = CompletableDeferred<Boolean>()
