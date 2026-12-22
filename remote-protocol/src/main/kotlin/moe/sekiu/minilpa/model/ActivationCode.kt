@@ -19,6 +19,7 @@ data class ActivationCode(
             val smdp = match.groups["SMDP"]?.value?.takeIf(String::isNotBlank) ?: return null
             // SGP.22 allows the MatchingID field to have zero length.
             val matchingId = match.groups["MatchingID"]?.value ?: return null
+            if (!matchingId.all { it in 'A'..'Z' || it in '0'..'9' || it == '-' }) return null
             return ActivationCode(
                 smdp,
                 matchingId,
