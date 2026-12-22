@@ -112,6 +112,9 @@ internal class UsbLocalLpaBackend(context: Context, private val device: UsbDevic
         val handler = LpacAndroidRequestHandler(apduDriver)
         try {
             bridge.execute(arguments.toList(), handler)
+        } catch (failure: Throwable) {
+            mutableConnectionState.value = false
+            throw failure
         } finally {
             runCatching { handler.closeSession() }
             handler.close()
