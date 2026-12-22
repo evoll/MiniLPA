@@ -53,11 +53,19 @@ Each adapter must expose discovery, connect, disconnect, reader identity, APDU c
 
 Do not copy an adapter implementation until its dependency and license boundary has been reviewed. OpenEUICC is GPL-3.0, `lpac` is multi-licensed, and 9eSIM eLPA documents separate `lpac`, cJSON, and MIT-covered areas.
 
+## Android LPAC process bridge
+
+The reviewed LPAC revision [`b93436bd0cf3729f4553bffebce360137468c087`](https://github.com/estkme-group/lpac/tree/b93436bd0cf3729f4553bffebce360137468c087) contains both `stdio` APDU and HTTP drivers. With `LPAC_APDU=stdio` and `LPAC_HTTP=stdio`, LPAC exchanges newline-delimited JSON over its standard input/output. This gives Android a defined bridge: the app can route APDU requests to the active CCID `CardSession` and HTTP requests through an Android network client.
+
+The APDU driver sends `type: "apdu"` with `payload.func` (`connect`, `disconnect`, `logic_channel_open`, `logic_channel_close`, or `transmit`) and hex-encoded `payload.param`; Android replies with `type: "apdu"`, an `ecode`, and response `data` in hex when present. The HTTP driver sends `type: "http"` with `url`, hex `tx`, and `headers`; Android replies with `rcode` and hex `rx`. The two drivers share the process streams, so one serialized dispatcher must read each line, route by `type`, perform one operation, and write exactly one matching response line. Keep stdout exclusively for protocol messages and do not persist APDUs, HTTP bodies, activation codes, or tokens in logs.
+
+Before exposing this path in the UI, build and package LPAC plus both stdio driver shared libraries for supported Android ABIs, supervise the app-private process and its cancellation, then validate connect/channel/APDU/disconnect and profile operations with a named reader/eUICC pair. The current Android app does not yet include this LPAC binary or bridge.
+
 ## Implementation order
 
 1. Add transport-level validation for the shared `/MiniLPA/` protocol module.
 2. Add a backend/reader selector to the main app and keep Remote as a toggleable option.
-3. Connect the USB CCID ATR probe to an LPAC/card backend; test USB permission lifecycle, APDU round trips, cancellation, and unplug/replug with one documented reader/eUICC pair.
+3. Build the Android LPAC runtime and connect its stdio APDU requests to the USB CCID session and its stdio HTTP requests to Android networking; test permission lifecycle, APDU round trips, cancellation, and unplug/replug with one documented reader/eUICC pair.
 4. Prototype OMAPI separately on a device with a known accessible eUICC and record signing/ARA-M constraints. Do not make it a dependency for Remote or USB.
 5. Add BLE only against an identified adapter and public protocol or vendor SDK with compatible licensing.
 6. Add local-reader activation-code import and profile downloads only after the selected reader path passes tests. Remote accepts pasted or QR-scanned activation codes through the authenticated backend. Distinguish reject from later/postpone, and verify carrier support before claiming postponement.
@@ -69,6 +77,7 @@ Do not copy an adapter implementation until its dependency and license boundary 
 - [{Open,Easy}EUICC source and compatibility notes](https://github.com/estkme-group/openeuicc)
 - [Infineon Android LPA source](https://github.com/Infineon/optiga-connect-consumer-lpa-android)
 - [lpac source and supported LPA operations](https://github.com/estkme-group/lpac)
+- [lpac stdio APDU driver at reviewed revision `b93436b`](https://github.com/estkme-group/lpac/blob/b93436bd0cf3729f4553bffebce360137468c087/driver/apdu/stdio.c), [stdio HTTP driver](https://github.com/estkme-group/lpac/blob/b93436bd0cf3729f4553bffebce360137468c087/driver/http/stdio.c), and [usage documentation](https://github.com/estkme-group/lpac/blob/b93436bd0cf3729f4553bffebce360137468c087/docs/USAGE.md)
 - [ccid-android source at reviewed revision `e9c03c6`, usage, and Apache-2.0 license](https://github.com/omerbustun/ccid-android/tree/e9c03c606ac9926065083dc99fa6f2c30bd08738)
 - [EasyLPAC source](https://github.com/creamlike1024/EasyLPAC)
 - [9eSIM eLPA source and license notes](https://github.com/9esim/eLPA)

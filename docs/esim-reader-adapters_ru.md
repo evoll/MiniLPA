@@ -53,11 +53,19 @@ Android-приложение остаётся единым. Каждый тра�
 
 Не копировать реализацию адаптера до проверки лицензии и зависимостей. OpenEUICC использует GPL-3.0, `lpac` имеет несколько лицензий, а 9eSIM eLPA отдельно указывает участки под лицензиями `lpac`, cJSON и MIT.
 
+## Мост Android к процессу LPAC
+
+В изученной ревизии LPAC [`b93436bd0cf3729f4553bffebce360137468c087`](https://github.com/estkme-group/lpac/tree/b93436bd0cf3729f4553bffebce360137468c087) есть stdio-драйверы APDU и HTTP. При `LPAC_APDU=stdio` и `LPAC_HTTP=stdio` LPAC обменивается построчным JSON через стандартные потоки процесса. Это задаёт путь интеграции: приложение передаёт APDU-запросы активной USB CCID-сессии `CardSession`, а HTTP-запросы — сетевому клиенту Android.
+
+APDU-драйвер отправляет `type: "apdu"` с `payload.func` (`connect`, `disconnect`, `logic_channel_open`, `logic_channel_close` или `transmit`) и hex-параметром `payload.param`; приложение отвечает `type: "apdu"`, полем `ecode` и при наличии hex-данными `data`. HTTP-драйвер отправляет `type: "http"` с `url`, hex-полем `tx` и `headers`; приложение отвечает полями `rcode` и hex-полем `rx`. Оба драйвера используют общие потоки процесса, поэтому нужен один сериализованный диспетчер: прочитать строку, выбрать обработчик по `type`, выполнить одну операцию и записать ровно один ответ. `stdout` нужно оставить только для протокола; APDU, HTTP-тела, коды активации и токены нельзя сохранять в журналах.
+
+До появления этого пути в интерфейсе нужно собрать и включить LPAC с обоими stdio shared-драйверами для поддерживаемых ABI Android, управлять app-private процессом и его отменой, затем проверить подключение, каналы, APDU, отключение и операции с профилями на названной паре reader/eUICC. В текущем Android-приложении пока нет бинарной сборки LPAC и такого моста.
+
 ## Порядок реализации
 
 1. Добавить транспортные проверки общего модуля WebSocket-протокола `/MiniLPA/`.
 2. Добавить выбор backend/reader в основное приложение; Remote оставить переключаемой функцией.
-3. Подключить USB CCID-проверку ATR к backend LPAC/card; проверить USB-разрешения, обмен APDU, отмену, извлечение и повторное подключение на одной документированной паре reader/eUICC.
+3. Собрать Android runtime LPAC, связать его stdio APDU-запросы с USB CCID-сессией, а stdio HTTP-запросы — с сетевым клиентом Android; проверить разрешения, APDU, отмену, извлечение и повторное подключение на одной документированной паре reader/eUICC.
 4. Отдельно проверить OMAPI на устройстве с заведомо доступной eUICC и записать ограничения подписи/ARA-M. Не делать OMAPI обязательным для Remote или USB.
 5. Добавлять BLE только для определённого адаптера с публичным протоколом или SDK и совместимой лицензией.
 6. Добавлять импорт кода и загрузку профилей для локального reader после проверки выбранного reader. Через аутентифицированный Remote backend уже доступны вставка и сканирование QR-кода активации. Различать отказ и перенос попытки; поддержку переноса подтверждать отдельно для оператора.
@@ -69,6 +77,7 @@ Android-приложение остаётся единым. Каждый тра�
 - [Исходники и совместимость {Open,Easy}EUICC](https://github.com/estkme-group/openeuicc)
 - [Исходники Infineon Android LPA](https://github.com/Infineon/optiga-connect-consumer-lpa-android)
 - [Исходники lpac и операции LPA](https://github.com/estkme-group/lpac)
+- [stdio APDU-драйвер lpac в изученной ревизии `b93436b`](https://github.com/estkme-group/lpac/blob/b93436bd0cf3729f4553bffebce360137468c087/driver/apdu/stdio.c), [stdio HTTP-драйвер](https://github.com/estkme-group/lpac/blob/b93436bd0cf3729f4553bffebce360137468c087/driver/http/stdio.c) и [документация использования](https://github.com/estkme-group/lpac/blob/b93436bd0cf3729f4553bffebce360137468c087/docs/USAGE.md)
 - [Исходники ccid-android в изученной ревизии `e9c03c6`, пример API и лицензия Apache-2.0](https://github.com/omerbustun/ccid-android/tree/e9c03c606ac9926065083dc99fa6f2c30bd08738)
 - [Исходники EasyLPAC](https://github.com/creamlike1024/EasyLPAC)
 - [Исходники 9eSIM eLPA и примечания о лицензиях](https://github.com/9esim/eLPA)
