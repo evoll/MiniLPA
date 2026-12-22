@@ -108,7 +108,8 @@ internal class RemoteClient : RemoteLpaBackend {
         require(!code.ReqConCode || !confirmationCode.isNullOrBlank()) {
             "The activation code requires a carrier confirmation code"
         }
-        val arguments = mutableListOf("profile", "download", "-s", code.SMDP, "-m", code.MatchingID)
+        val arguments = mutableListOf("profile", "download", "-s", code.SMDP)
+        code.MatchingID.takeIf(String::isNotBlank)?.let { arguments.addAll(listOf("-m", it)) }
         confirmationCode?.takeIf(String::isNotBlank)?.let { arguments.addAll(listOf("-c", it.trim())) }
         executeCommand(*arguments.toTypedArray())
     }

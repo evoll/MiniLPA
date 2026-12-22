@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 5225)
+Total output lines: 83
+
 # Обзор eSIM-адаптеров и readers
 
 [English version](esim-reader-adapters.md)
@@ -29,9 +32,7 @@
 | Семейство карт или модулей | Путь доступа, описанный в исходных проектах | Что влияет на совместимость |
 | --- | --- | --- |
 | Съёмная eUICC 5ber | SIM-слот или USB/PC/SC-reader; в `lpac` есть параметр ISD-R AID, а в issue описан отдельный AID 5ber. | Проверять карту и задавать AID отдельно; не считать стандартный AID или одинаковое поведение всех ревизий гарантированными. |
-| Съёмная eUICC eSIM.me | Стандартный транспорт карты через телефон/модем или PC/SC-reader упоминается в экосистеме `lpac`. | Отдельно проверять ревизию, правила ARA-M, передачу APDU модемом и ISD-R AID. Работа фирменного приложения не доказывает доступ стороннего LPA. |
-| Съёмная eUICC eSTK.me и reader RED | NekokoLPA2 указывает двухрежимный ESTKme-RED; проект также описывает USB/BLE путь eSTK.me. | USB и BLE — отдельные транспорты. Нужно отдельно проверять сопряжение/протокол BLE и доступ к карте; поддержку CCID нельзя переносить на BLE. |
-| Карты и readers 9eSIM | Производитель описывает USB-C PC/SC-reader и open-source BLE LPA/reader на ESP32-S3. В релизах NekokoLPA2 отмечены legacy 9eSIM BLE и FOESIM/7eSIM BLE. | Считать USB PC/SC, legacy BLE и новый BLE/ECP разными реализациями, пока совместимость протоколов не подтверждена. |
+| Съёмная eUICC eSIM.me | Стандартный транспорт карты через телефон/модем или PC/SC-reader упоминается в экосистеме `lpac`. | Отдельно проверять р…225 tokens truncated…BLE и новый BLE/ECP разными реализациями, пока совместимость протоколов не подтверждена. |
 | Стандартный USB CCID | OpenEUICC документирует стандартный USB CCID с T=0; Infineon — конкретные модели Identiv; desktop `lpac` поддерживает PC/SC. | Одной маркировки CCID мало: важны уровень протокола, T=0/T=1, прошивка reader, USB host Android и AID карты. |
 | Root/system-модули Android | Системная интеграция OpenEUICC, root-сборки/OTBridge Nekoko и сторонний eSIM Manager предоставляют пути, недоступные обычному приложению. | Привилегированную сборку держать необязательной и отдельно от обычного APK. Root не снимает все ограничения ARA-M, прошивки производителя или модема. |
 
@@ -77,5 +78,7 @@ Android-приложение остаётся единым. Каждый тра�
 - [Исходники lpa-gtk](https://codeberg.org/lucaweiss/lpa-gtk)
 - [Реализация eSIM в OpenUI](https://github.com/acloudpeng/U60Pro-OpenUI/blob/main/docs/ESIM.md)
 - [Исходники eSIM Manager](https://github.com/hupochun/Esim-Manager) (root-модуль; заявленные возможности не проверялись независимо в рамках eSIM MiniLPA)
+- [GSMA SGP.22 v2.6.1](https://www.gsma.com/solutions-and-impact/technologies/esim/gsma_resources/sgp-22-technical-specification-v2-6-1/) (формат кода активации и правила для пустого MatchingID)
+- [GSMA SGP.22 v2.7](https://www.gsma.com/solutions-and-impact/technologies/esim/gsma_resources/sgp-22-v2-7/) (актуальная спецификация consumer RSP)
 - [Справочник Android Open Mobile API](https://developer.android.com/reference/android/se/omapi/package-summary)
 - [Руководство по eUICC/eSIM: Android OMAPI](https://euicc-manual.osmocom.org/docs/android/open-mobile-api/)

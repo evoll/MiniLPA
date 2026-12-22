@@ -15,7 +15,8 @@ data class ActivationCode(
         fun of(input: String): ActivationCode? {
             val match = ACTIVATION_CODE_REGEX.matchEntire(input.trim()) ?: return null
             val smdp = match.groups["SMDP"]?.value?.takeIf(String::isNotBlank) ?: return null
-            val matchingId = match.groups["MatchingID"]?.value?.takeIf(String::isNotBlank) ?: return null
+            // SGP.22 allows the MatchingID field to have zero length.
+            val matchingId = match.groups["MatchingID"]?.value ?: return null
             return ActivationCode(
                 smdp,
                 matchingId,

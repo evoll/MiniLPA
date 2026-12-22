@@ -77,5 +77,7 @@ Do not copy an adapter implementation until its dependency and license boundary 
 - [lpa-gtk source](https://codeberg.org/lucaweiss/lpa-gtk)
 - [OpenUI eSIM implementation](https://github.com/acloudpeng/U60Pro-OpenUI/blob/main/docs/ESIM.md)
 - [eSIM Manager source](https://github.com/hupochun/Esim-Manager) (root module; advertised feature claims have not been independently validated by eSIM MiniLPA)
+- [GSMA SGP.22 v2.6.1](https://www.gsma.com/solutions-and-impact/technologies/esim/gsma_resources/sgp-22-technical-specification-v2-6-1/) (Activation Code and zero-length MatchingID rules)
+- [GSMA SGP.22 v2.7](https://www.gsma.com/solutions-and-impact/technologies/esim/gsma_resources/sgp-22-v2-7/) (current consumer RSP specification)
 - [Android Open Mobile API reference](https://developer.android.com/reference/android/se/omapi/package-summary)
 - [eUICC and eSIM developer manual: Android OMAPI](https://euicc-manual.osmocom.org/docs/android/open-mobile-api/)
