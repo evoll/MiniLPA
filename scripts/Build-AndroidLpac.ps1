@@ -64,8 +64,28 @@ if ($sourceHead -ne $lpacRevision) {
 }
 $dirtySource = & $gitCommand.Source -C $sourceDirectory status --porcelain
 if ($LASTEXITCODE -ne 0) { throw "Could not inspect the LPAC source checkout." }
-if (-not [string]::IsNullOrWhiteSpace(($dirtySource -join ""))) {
-    throw "The preserved LPAC source checkout has local modifications; inspect $sourceDirectory before building."
+$sourceChanges = @($dirtySource | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+$stdioPath = Join-Path $sourceDirectory "driver/apdu/stdio.c"
+if ($sourceChanges.Count -eq 0) {
+    $stdioSource = [System.IO.File]::ReadAllText($stdioPath)
+    $legacyChecks = [regex]::Matches($stdioSource, 'if\s*\(\s*json_request\(').Count
+    if ($legacyChecks -ne 5) {
+        throw "Expected five LPAC 2.3.0 stdio json_request() conditions, found $legacyChecks; refusing an unreviewed patch."
+    }
+    $stdioSource = [regex]::Replace($stdioSource, 'if\s*\(\s*json_request\(', 'if (!json_request(')
+    [System.IO.File]::WriteAllText($stdioPath, $stdioSource, [System.Text.UTF8Encoding]::new($false))
+} else {
+    $changedPaths = @(& $gitCommand.Source -C $sourceDirectory diff --name-only)
+    if ($LASTEXITCODE -ne 0 -or $sourceChanges.Count -ne 1 -or $sourceChanges[0].Trim() -ne "M driver/apdu/stdio.c" -or
+        $changedPaths.Count -ne 1 -or $changedPaths[0] -ne "driver/apdu/stdio.c") {
+        throw "The preserved LPAC checkout has unexpected local changes; inspect $sourceDirectory before building."
+    }
+    $stdioSource = [System.IO.File]::ReadAllText($stdioPath)
+    $patchedChecks = [regex]::Matches($stdioSource, 'if\s*\(\s*!json_request\(').Count
+    $legacyChecks = [regex]::Matches($stdioSource, 'if\s*\(\s*json_request\(').Count
+    if ($patchedChecks -ne 5 -or $legacyChecks -ne 0) {
+        throw "The preserved LPAC stdio patch is not the expected five-condition fix; inspect $sourceDirectory."
+    }
 }
 
 foreach ($targetAbi in $Abi) {
@@ -133,5 +153,5 @@ foreach ($targetAbi in $Abi) {
     }
     $manifestJson = $manifest | ConvertTo-Json
     [System.IO.File]::WriteAllText((Join-Path $assetDirectory "runtime-manifest.json"), $manifestJson, [System.Text.UTF8Encoding]::new($false))
-    Write-Host "Built LPAC 2.3.0 for $targetAbi at $assetDirectory"
+    Write-Host "Built patched LPAC 2.3.0 for $targetAbi at $assetDirectory"
 }
