@@ -6,7 +6,11 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.HttpHeaders
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
+import java.io.ByteArrayOutputStream
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -41,7 +45,7 @@ internal class LpacHttpDriver : AutoCloseable {
                 rawHeaders.forEach { item ->
                     val line = item.jsonPrimitive.content
                     val separator = line.indexOf(':')
-                    require(separator in 1 until line.lastIndex) { "LPAC sent a malformed HTTP header" }
+                    require(separator in 1 until line.length) { "LPAC sent a malformed HTTP header" }
                     val name = line.substring(0, separator).trim()
                     val value = line.substring(separator + 1).trim()
                     require(name.matches(HEADER_NAME)) { "LPAC sent an invalid HTTP header name" }
@@ -50,8 +54,7 @@ internal class LpacHttpDriver : AutoCloseable {
             }
             setBody(body)
         }
-        val responseBody = response.bodyAsBytes()
-        require(responseBody.size <= MAX_RESPONSE_BYTES) { "LPAC HTTP response exceeds the Android limit" }
+        val responseBody = readBoundedBody(response.bodyAsChannel(), response.headers[HttpHeaders.ContentLength])
         return buildJsonObject {
             put("rcode", response.status.value)
             put("rx", responseBody.toHex())
@@ -59,6 +62,27 @@ internal class LpacHttpDriver : AutoCloseable {
     }
 
     override fun close() = client.close()
+
+    private suspend fun readBoundedBody(channel: ByteReadChannel, contentLength: String?): ByteArray {
+        val declaredLength = contentLength?.toLongOrNull()
+        require(declaredLength == null || declaredLength <= MAX_RESPONSE_BYTES) {
+            "LPAC HTTP response exceeds the Android limit"
+        }
+
+        val initialCapacity = minOf(declaredLength?.toInt() ?: READ_BUFFER_BYTES, MAX_RESPONSE_BYTES)
+        val output = ByteArrayOutputStream(initialCapacity)
+        val buffer = ByteArray(READ_BUFFER_BYTES)
+        while (true) {
+            val remainingWithSentinel = MAX_RESPONSE_BYTES - output.size() + 1
+            val read = channel.readAvailable(buffer, 0, minOf(buffer.size, remainingWithSentinel))
+            if (read == -1) return output.toByteArray()
+            if (read == 0) continue
+            require(output.size() + read <= MAX_RESPONSE_BYTES) {
+                "LPAC HTTP response exceeds the Android limit"
+            }
+            output.write(buffer, 0, read)
+        }
+    }
 
     private fun JsonObject.hexBytes(key: String): ByteArray {
         val encoded = this[key]?.jsonPrimitive?.contentOrNull
@@ -79,6 +103,7 @@ internal class LpacHttpDriver : AutoCloseable {
         const val MAX_HEADERS = 64
         const val MAX_REQUEST_BYTES = 16 * 1024 * 1024
         const val MAX_RESPONSE_BYTES = 16 * 1024 * 1024
+        const val READ_BUFFER_BYTES = 8 * 1024
         const val REQUEST_TIMEOUT_MS = 60_000L
     }
 }
