@@ -69,8 +69,8 @@ $stdioPath = Join-Path $sourceDirectory "driver/apdu/stdio.c"
 if ($sourceChanges.Count -eq 0) {
     $stdioSource = [System.IO.File]::ReadAllText($stdioPath)
     $legacyChecks = [regex]::Matches($stdioSource, 'if\s*\(\s*json_request\(').Count
-    if ($legacyChecks -ne 5) {
-        throw "Expected five LPAC 2.3.0 stdio json_request() conditions, found $legacyChecks; refusing an unreviewed patch."
+    if ($legacyChecks -ne 3) {
+        throw "Expected three LPAC 2.3.0 checked stdio json_request() conditions, found $legacyChecks; refusing an unreviewed patch."
     }
     $stdioSource = [regex]::Replace($stdioSource, 'if\s*\(\s*json_request\(', 'if (!json_request(')
     [System.IO.File]::WriteAllText($stdioPath, $stdioSource, [System.Text.UTF8Encoding]::new($false))
@@ -83,8 +83,8 @@ if ($sourceChanges.Count -eq 0) {
     $stdioSource = [System.IO.File]::ReadAllText($stdioPath)
     $patchedChecks = [regex]::Matches($stdioSource, 'if\s*\(\s*!json_request\(').Count
     $legacyChecks = [regex]::Matches($stdioSource, 'if\s*\(\s*json_request\(').Count
-    if ($patchedChecks -ne 5 -or $legacyChecks -ne 0) {
-        throw "The preserved LPAC stdio patch is not the expected five-condition fix; inspect $sourceDirectory."
+    if ($patchedChecks -ne 3 -or $legacyChecks -ne 0) {
+        throw "The preserved LPAC stdio patch is not the expected three-condition fix; inspect $sourceDirectory."
     }
 }
 
