@@ -41,6 +41,8 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import moe.sekiu.minilpa.model.ActivationCode
 import moe.sekiu.minilpa.model.Notification
@@ -272,6 +274,7 @@ private fun MainAppScreen(
                                             else -> "Connected; token could not be saved on this device"
                                         }
                                     } catch (failure: Exception) {
+                                        failure.rethrowNonTimeoutCancellation()
                                         connected = false
                                         message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
                                             (failure.message ?: failure::class.simpleName)
@@ -554,6 +557,7 @@ private fun MainAppScreen(
                             profiles = backend.listProfiles()
                             queryError = ""
                         } catch (failure: Exception) {
+                            failure.rethrowNonTimeoutCancellation()
                             applyConnectionState(backend.isConnected)
                             queryError = (if (russian) "Не удалось изменить профиль" else "Could not change profile") +
                                 ": ${failure.message ?: failure::class.simpleName}"
@@ -601,6 +605,7 @@ private fun MainAppScreen(
                             confirmationCode = ""
                             queryError = if (russian) "Профиль загружен; проверьте его состояние в списке" else "Profile downloaded; check its state in the list"
                         } catch (failure: Exception) {
+                            failure.rethrowNonTimeoutCancellation()
                             applyConnectionState(backend.isConnected)
                             queryError = (if (russian) "Не удалось загрузить профиль" else "Profile download failed") +
                                 ": ${failure.message ?: failure::class.simpleName}"
@@ -667,6 +672,7 @@ private fun MainAppScreen(
                                 if (russian) "Уведомление удалено" else "Notification removed"
                             }
                         } catch (failure: Exception) {
+                            failure.rethrowNonTimeoutCancellation()
                             applyConnectionState(backend.isConnected)
                             queryError = (if (action.process) {
                                 if (russian) "Не удалось обработать уведомление" else "Could not process notification"
@@ -717,10 +723,4 @@ private fun runBackendOperation(
             setError("")
             operation()
         } catch (failure: Exception) {
-            setConnected(backend.isConnected)
-            setError("$failurePrefix: ${failure.message ?: failure::class.simpleName}")
-        } finally {
-            setBusy(false)
-        }
-    }
-}
+            failure.rethrowNonTimeoutCancellation()
