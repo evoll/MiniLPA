@@ -96,6 +96,7 @@ private fun MainAppScreen(
     var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
     var notifications by remember { mutableStateOf<List<Notification>>(emptyList()) }
     var notificationsLoaded by remember { mutableStateOf(false) }
+    var pendingNotificationAction by remember { mutableStateOf<PendingNotificationAction?>(null) }
     var profileFilter by rememberSaveable { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
     var activationInput by remember { mutableStateOf("") }
@@ -112,6 +113,7 @@ private fun MainAppScreen(
             profiles = emptyList()
             notifications = emptyList()
             notificationsLoaded = false
+            pendingNotificationAction = null
             profileFilter = ""
             pendingProfileAction = null
             pendingProfileDownload = null
@@ -155,6 +157,7 @@ private fun MainAppScreen(
                             profiles = emptyList()
                             notifications = emptyList()
                             notificationsLoaded = false
+                            pendingNotificationAction = null
                             profileFilter = ""
                             pendingProfileAction = null
                             pendingProfileDownload = null
@@ -268,6 +271,7 @@ private fun MainAppScreen(
                                     profiles = emptyList()
                                     notifications = emptyList()
                                     notificationsLoaded = false
+                                    pendingNotificationAction = null
                                     profileFilter = ""
                                     pendingProfileAction = null
                                     pendingProfileDownload = null
@@ -452,6 +456,16 @@ private fun MainAppScreen(
                                 Notification.Operation.DELETE -> if (russian) "Удаление профиля" else "Profile deletion"
                             })
                             notification.iccid?.let { Text("ICCID ••••${it.takeLast(4)}", style = MaterialTheme.typography.bodySmall) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    enabled = connected && !busy,
+                                    onClick = { pendingNotificationAction = PendingNotificationAction(notification, process = true) }
+                                ) { Text(if (russian) "Обработать" else "Process") }
+                                OutlinedButton(
+                                    enabled = connected && !busy,
+                                    onClick = { pendingNotificationAction = PendingNotificationAction(notification, process = false) }
+                                ) { Text(if (russian) "Удалить" else "Remove") }
+                            }
                         }
                     }
                 }
@@ -559,6 +573,77 @@ private fun MainAppScreen(
         )
     }
 
+    pendingNotificationAction?.let { action ->
+        val notification = action.notification
+        val operation = when (notification.operation) {
+            Notification.Operation.INSTALL -> if (russian) "установка профиля" else "profile installation"
+            Notification.Operation.ENABLE -> if (russian) "включение профиля" else "profile enable"
+            Notification.Operation.DISABLE -> if (russian) "отключение профиля" else "profile disable"
+            Notification.Operation.DELETE -> if (russian) "удаление профиля" else "profile deletion"
+        }
+        AlertDialog(
+            onDismissRequest = { if (!busy) pendingNotificationAction = null },
+            title = {
+                Text(if (action.process) {
+                    if (russian) "Обработать уведомление?" else "Process notification?"
+                } else {
+                    if (russian) "Удалить уведомление?" else "Remove notification?"
+                })
+            },
+            text = {
+                val iccid = notification.iccid?.let { " ICCID ••••${it.takeLast(4)}." }.orEmpty()
+                Text(if (action.process) {
+                    if (russian) "LPAC обработает запрос «$operation».$iccid Это может изменить профиль eSIM или мобильную связь."
+                    else "LPAC will process the $operation request.$iccid This may change an eSIM profile or mobile connectivity."
+                } else {
+                    if (russian) "Уведомление будет удалено без выполнения запроса «$operation». Это действие нельзя отменить."
+                    else "The notification will be removed without processing the $operation request. This cannot be undone."
+                })
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    pendingNotificationAction = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            client.command(
+                                "notification",
+                                if (action.process) "process" else "remove",
+                                notification.seq.toString()
+                            )
+                            notifications = Json.decodeFromJsonElement<List<Notification>>(client.command("notification", "list"))
+                            notificationsLoaded = true
+                            if (action.process) {
+                                profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
+                            }
+                            queryError = if (action.process) {
+                                if (russian) "Уведомление обработано" else "Notification processed"
+                            } else {
+                                if (russian) "Уведомление удалено" else "Notification removed"
+                            }
+                        } catch (failure: Exception) {
+                            applyConnectionState(client.isConnected)
+                            queryError = (if (action.process) {
+                                if (russian) "Не удалось обработать уведомление" else "Could not process notification"
+                            } else {
+                                if (russian) "Не удалось удалить уведомление" else "Could not remove notification"
+                            }) + ": ${failure.message ?: failure::class.simpleName}"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) {
+                    Text(if (action.process) if (russian) "Обработать" else "Process" else if (russian) "Удалить" else "Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { pendingNotificationAction = null }) {
+                    Text(if (russian) "Отмена" else "Cancel")
+                }
+            }
+        )
+    }
+
         Text(
             if (russian) "Удалённая служба должна поддерживать протокол eSIM MiniLPA Remote. Не отправляйте коды активации недоверенному серверу."
             else "The remote service must support the eSIM MiniLPA Remote protocol. Do not send activation codes to an untrusted server.",
@@ -566,6 +651,11 @@ private fun MainAppScreen(
         )
     }
 }
+
+private data class PendingNotificationAction(
+    val notification: Notification,
+    val process: Boolean
+)
 
 private fun runCommand(
     client: RemoteClient,
