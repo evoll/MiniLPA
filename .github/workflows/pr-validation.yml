@@ -34,12 +34,18 @@ jobs:
         shell: pwsh
         run: ./scripts/Build-AndroidLpac.ps1
       - name: Build Android client
-        run: bash ./gradlew --no-daemon :android-client:verifyAndroidLpacAssets :android-client:assembleDebug
+        run: bash ./gradlew --no-daemon :android-client:verifyAndroidLpacAssets :android-client:assembleDebug :android-client:assembleRelease
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
         with:
           name: esim-minilpa-remote-android-debug
           path: android-client/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload unsigned release APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: esim-minilpa-android-release-unsigned
+          path: android-client/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
   test:
