@@ -54,7 +54,9 @@ internal class RemoteClient : RemoteLpaBackend {
             "Enter a host name or IP address without a URL path"
         }
         val formattedHost = if (':' in host && !host.startsWith("[")) "[$host]" else host
-        val candidate = http.webSocketSession("wss://$formattedHost:$port${RemoteProtocol.WEBSOCKET_PATH}")
+        val candidate = withTimeout(RemoteProtocol.CONNECT_TIMEOUT_MILLIS) {
+            http.webSocketSession("wss://$formattedHost:$port${RemoteProtocol.WEBSOCKET_PATH}")
+        }
         try {
             val pairRequest = RemoteProtocol.pairRequest(token)
             candidate.outgoing.send(Frame.Text(RemoteProtocol.encode(pairRequest)))
