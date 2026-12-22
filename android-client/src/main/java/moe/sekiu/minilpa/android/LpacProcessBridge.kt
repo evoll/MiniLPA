@@ -115,7 +115,7 @@ internal class LpacProcessBridge(context: Context) {
             process.errorStream.bufferedReader(Charsets.UTF_8).useLines { lines -> lines.forEach { } }
         }
 
-        try {
+        return try {
             withTimeout(PROCESS_TIMEOUT_MS) {
                 val response = result.await()
                 while (process.isAlive) delay(PROCESS_POLL_MS)
