@@ -84,7 +84,7 @@ foreach ($targetAbi in $Abi) {
         "-DANDROID_STL=c++_static",
         "-DCMAKE_BUILD_TYPE=Release",
         "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
-        "-DSTANDALONE_MODE=ON",
+        "-DCMAKE_INSTALL_BINDIR=executables",
         "-DLPAC_DYNAMIC_DRIVERS=OFF",
         "-DLPAC_WITH_APDU_PCSC=OFF",
         "-DLPAC_WITH_APDU_AT=OFF",
