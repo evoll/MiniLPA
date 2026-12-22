@@ -111,13 +111,13 @@ private fun MainAppScreen(
     var notifications by remember { mutableStateOf<List<Notification>>(emptyList()) }
     var notificationsLoaded by remember { mutableStateOf(false) }
     var pendingNotificationAction by remember { mutableStateOf<PendingNotificationAction?>(null) }
-    var profileFilter by rememberSaveable { mutableStateOf("") }
+    var profileFilter by remember { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<EsimProfile?>(null) }
     var activationInput by remember { mutableStateOf("") }
     var parsedActivationCode by remember { mutableStateOf<ActivationCode?>(null) }
     var confirmationCode by remember { mutableStateOf("") }
     var pendingProfileDownload by remember { mutableStateOf<ActivationCode?>(null) }
-    var queryError by rememberSaveable { mutableStateOf("") }
+    var queryError by remember { mutableStateOf("") }
 
     fun applyConnectionState(isConnected: Boolean) {
         connected = isConnected
