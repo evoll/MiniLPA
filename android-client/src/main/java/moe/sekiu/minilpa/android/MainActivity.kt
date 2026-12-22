@@ -41,6 +41,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import moe.sekiu.minilpa.model.ActivationCode
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -94,6 +95,10 @@ private fun MainAppScreen(
     var profiles by remember { mutableStateOf<List<RemoteProfile>>(emptyList()) }
     var profileFilter by rememberSaveable { mutableStateOf("") }
     var pendingProfileAction by remember { mutableStateOf<RemoteProfile?>(null) }
+    var activationInput by remember { mutableStateOf("") }
+    var parsedActivationCode by remember { mutableStateOf<ActivationCode?>(null) }
+    var confirmationCode by remember { mutableStateOf("") }
+    var pendingProfileDownload by remember { mutableStateOf<ActivationCode?>(null) }
     var queryError by rememberSaveable { mutableStateOf("") }
 
     fun applyConnectionState(isConnected: Boolean) {
@@ -104,6 +109,10 @@ private fun MainAppScreen(
             profiles = emptyList()
             profileFilter = ""
             pendingProfileAction = null
+            pendingProfileDownload = null
+            activationInput = ""
+            parsedActivationCode = null
+            confirmationCode = ""
         }
     }
 
@@ -141,6 +150,10 @@ private fun MainAppScreen(
                             profiles = emptyList()
                             profileFilter = ""
                             pendingProfileAction = null
+                            pendingProfileDownload = null
+                            activationInput = ""
+                            parsedActivationCode = null
+                            confirmationCode = ""
                             queryError = ""
                             message = if (it) {
                                 if (russian) "Не подключено" else "Not connected"
@@ -248,6 +261,10 @@ private fun MainAppScreen(
                                     profiles = emptyList()
                                     profileFilter = ""
                                     pendingProfileAction = null
+                                    pendingProfileDownload = null
+                                    activationInput = ""
+                                    parsedActivationCode = null
+                                    confirmationCode = ""
                                     queryError = ""
                                     message = if (russian) "Отключено" else "Disconnected"
                                 }
@@ -259,6 +276,61 @@ private fun MainAppScreen(
                         Text((if (russian) "Версия LPAC: " else "LPAC version: ") + version)
                     }
                 }
+            }
+        }
+
+        if (remoteEnabled) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (russian) "Загрузка eSIM-профиля" else "Download an eSIM profile", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = activationInput,
+                    onValueChange = {
+                        activationInput = it
+                        parsedActivationCode = null
+                        confirmationCode = ""
+                    },
+                    label = { Text(if (russian) "Код активации LPA" else "LPA activation code") },
+                    placeholder = { Text("LPA:1\$SM-DP+\$MatchingID") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    enabled = !busy && activationInput.isNotBlank(),
+                    onClick = {
+                        parsedActivationCode = ActivationCode.of(activationInput)
+                        confirmationCode = ""
+                        queryError = if (parsedActivationCode == null) {
+                            if (russian) "Неверный формат кода активации" else "Invalid activation-code format"
+                        } else ""
+                    }
+                ) { Text(if (russian) "Проверить код" else "Parse code") }
+                parsedActivationCode?.let { code ->
+                    Text((if (russian) "Сервер SM-DP+: " else "SM-DP+ server: ") + code.SMDP)
+                    OutlinedTextField(
+                        value = confirmationCode,
+                        onValueChange = { confirmationCode = it },
+                        label = {
+                            Text(if (code.ReqConCode) {
+                                if (russian) "Код подтверждения оператора (обязателен)" else "Carrier confirmation code (required)"
+                            } else {
+                                if (russian) "Код подтверждения оператора (если требуется)" else "Carrier confirmation code (if required)"
+                            })
+                        },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        enabled = connected && !busy && (!code.ReqConCode || confirmationCode.isNotBlank()),
+                        onClick = { pendingProfileDownload = code }
+                    ) { Text(if (russian) "Загрузить профиль" else "Download profile") }
+                }
+                Text(
+                    if (russian) "Код активации будет передан выбранному удалённому серверу только после подтверждения."
+                    else "The activation code is sent to the selected remote service only after confirmation.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 
@@ -387,6 +459,58 @@ private fun MainAppScreen(
                 TextButton(enabled = !busy, onClick = { pendingProfileAction = null }) {
                     Text(if (russian) "Отмена" else "Cancel")
                 }
+            }
+        )
+    }
+
+    pendingProfileDownload?.let { code ->
+        AlertDialog(
+            onDismissRequest = {
+                if (!busy) {
+                    pendingProfileDownload = null
+                    activationInput = ""
+                    parsedActivationCode = null
+                    confirmationCode = ""
+                }
+            },
+            title = { Text(if (russian) "Отправить код активации?" else "Send activation code?") },
+            text = {
+                Text(
+                    if (russian) "Код будет отправлен серверу ${code.SMDP} через выбранную службу Remote. Продолжайте только если доверяете подключённому серверу."
+                    else "The code will be sent to ${code.SMDP} through the selected Remote service. Continue only if you trust the connected server."
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    pendingProfileDownload = null
+                    busy = true
+                    scope.launch {
+                        try {
+                            val arguments = mutableListOf("profile", "download", "-s", code.SMDP, "-m", code.MatchingID)
+                            if (confirmationCode.isNotBlank()) arguments.addAll(listOf("-c", confirmationCode.trim()))
+                            client.command(*arguments.toTypedArray())
+                            profiles = Json.decodeFromJsonElement<List<RemoteProfile>>(client.command("profile", "list"))
+                            activationInput = ""
+                            parsedActivationCode = null
+                            confirmationCode = ""
+                            queryError = if (russian) "Профиль загружен; проверьте его состояние в списке" else "Profile downloaded; check its state in the list"
+                        } catch (failure: Exception) {
+                            applyConnectionState(client.isConnected)
+                            queryError = (if (russian) "Не удалось загрузить профиль" else "Profile download failed") +
+                                ": ${failure.message ?: failure::class.simpleName}"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }) { Text(if (russian) "Отправить" else "Send") }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = {
+                    pendingProfileDownload = null
+                    activationInput = ""
+                    parsedActivationCode = null
+                    confirmationCode = ""
+                }) { Text(if (russian) "Отмена" else "Cancel") }
             }
         )
     }

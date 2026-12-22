@@ -11,10 +11,11 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 - Keeps Remote as an optional backend that can be enabled or disabled in the main app.
 - Connects over WSS with the integrated server's pairing token, checks the remote `lpac` version, and clears stale chip/profile data before a connection attempt, on disconnect, or when the connection is lost.
 - Reads chip information and lists eSIM profiles with search by name, provider, or ICCID.
+- Parses a pasted LPA activation code and can request profile download through the authenticated Remote backend after explicit confirmation; activation codes are kept in memory only.
 - Enables or disables a profile after an explicit confirmation; this can change the active mobile network.
 - Shows the service response for manual protocol testing.
 
-Local Android eUICC support, profile download, notification handling, rename/delete, and certificate pinning are not implemented. The integrated server is under development and requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
+Local Android eUICC support, QR camera scanning, notification handling, rename/delete, and certificate pinning are not implemented. Remote profile download requires a compatible authenticated server and an active connection. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
 
 ## Build
 
@@ -30,7 +31,7 @@ The APK output is under `android-client/build/outputs/apk/debug/`. CI builds and
 
 1. Validate the authenticated transport against the integrated desktop service.
 2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Define a reader interface for Android OMAPI/UICC, USB CCID, BLE hardware, and eSIM MiniLPA Remote. Verify each adapter's permissions, hardware requirements, and protocol before selecting implementation targets.
-3. Add profile download and notification handling, including a safe activation flow that distinguishes rejecting a download from postponing it; carrier behavior for postponement varies.
+3. Validate Remote profile download against a compatible service and eUICC, then add notification handling. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
 4. Add device/emulator coverage and prepare a signed release APK.
 
 ## Reference review
