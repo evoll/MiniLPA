@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 5718)
-Total output lines: 424
-
 package moe.sekiu.minilpa.android
 
 import android.os.Bundle
@@ -199,7 +196,52 @@ private fun MainAppScreen(
                                     message = if (russian) "Введите порт от 1 до 65535" else "Enter a port from 1 to 65535"
                                     return@Button
                                 }
-                     …718 tokens truncated…                   client.disconnect()
+                                if (token.isBlank()) {
+                                    message = if (russian) "Введите токен аутентификации" else "Enter the authentication token"
+                                    return@Button
+                                }
+                                client.disconnect()
+                                connected = false
+                                version = ""
+                                chipEid = ""
+                                profiles = emptyList()
+                                profileFilter = ""
+                                pendingProfileAction = null
+                                queryError = ""
+                                busy = true
+                                message = if (russian) "Подключение…" else "Connecting…"
+                                scope.launch {
+                                    try {
+                                        version = client.connect(host, numericPort, token)
+                                        connected = true
+                                        chipEid = ""
+                                        profiles = emptyList()
+                                        profileFilter = ""
+                                        queryError = ""
+                                        val tokenSaved = withContext(Dispatchers.IO) {
+                                            saveEndpoint(host.trim(), numericPort, token)
+                                        }
+                                        message = when {
+                                            russian && tokenSaved -> "Подключено"
+                                            russian -> "Подключено; не удалось сохранить токен на устройстве"
+                                            tokenSaved -> "Connected"
+                                            else -> "Connected; token could not be saved on this device"
+                                        }
+                                    } catch (failure: Exception) {
+                                        connected = false
+                                        message = (if (russian) "Ошибка подключения: " else "Connection failed: ") +
+                                            (failure.message ?: failure::class.simpleName)
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            }
+                        ) { Text(if (russian) "Подключить" else "Connect") }
+                        if (connected) {
+                            OutlinedButton(
+                                enabled = !busy,
+                                onClick = {
+                                    client.disconnect()
                                     connected = false
                                     version = ""
                                     chipEid = ""
