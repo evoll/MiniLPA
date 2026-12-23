@@ -130,7 +130,11 @@ class LPACExecutor() : LPABackend<Driver>
             if (processResult.resultCode != 0) "lpac process exited with code ${processResult.resultCode}"
             else language.`lpac-output-not-captured`
         )
-        if (payload is LPACIO.Payload.LPA) payload.assertSuccess()
+        if (payload is LPACIO.Payload.LPA)
+        {
+            if (!payload.isSuccess()) log.error("lpac operation failed with code {}", payload.code)
+            payload.assertSuccess()
+        }
         return payload.cast()
     }
 
