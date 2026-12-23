@@ -27,6 +27,9 @@ internal class UsbLocalLpaBackend(context: Context, private val device: UsbDevic
     override val connectionState = mutableConnectionState.asStateFlow()
     override val isConnected: Boolean get() = mutableConnectionState.value
 
+    fun isReaderAttached(readers: List<UsbDevice>): Boolean =
+        readers.any { it.deviceName == device.deviceName }
+
     suspend fun connect(): String = operationMutex.withLock {
         mutableConnectionState.value = false
         val result = execute("chip", "info")
