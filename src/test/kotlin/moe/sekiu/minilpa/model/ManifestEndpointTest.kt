@@ -6,10 +6,10 @@ import kotlin.test.assertEquals
 class ManifestEndpointTest
 {
     @Test
-    fun eumManifestUsesVersionTwoEndpoint()
+    fun eumManifestUsesCurrentAccreditedDataEndpoint()
     {
         assertEquals(
-            "https://euicc-manual.osmocom.org/docs/pki/eum/manifest-v2.json",
+            "https://euicc-manual.osmocom.org/docs/pki/eum/accredited.json",
             EumManifest.updateURL
         )
     }
