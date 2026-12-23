@@ -27,7 +27,7 @@ android {
         applicationId = "moe.sekiu.minilpa"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10202
+        versionCode = 10203
         versionName = rootProject.version.toString()
     }
 
