@@ -172,6 +172,17 @@ private fun MainAppScreen(
         }
     }
 
+    LaunchedEffect(backend, backendConnected, connected, remoteEnabled, usbReaders) {
+        val localBackend = backend as? UsbLocalLpaBackend ?: return@LaunchedEffect
+        if (remoteEnabled || !backendConnected || !connected || localBackend.isReaderAttached(usbReaders)) {
+            return@LaunchedEffect
+        }
+        localBackend.disconnect()
+        applyConnectionState(false)
+        message = if (russian) "USB reader отключён; соединение с eUICC закрыто" else "USB reader detached; eUICC connection closed"
+        usbProbeStatus = message
+    }
+
     DisposableEffect(Unit) { onDispose { remoteBackend.close() } }
 
     Column(
