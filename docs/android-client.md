@@ -23,6 +23,8 @@ The Android eSIM MiniLPA app is in early development. Remote is an optional back
 
 The USB CCID backend is experimental and has not been validated with physical reader/eUICC combinations. Android access to a phone's built-in eUICC and certificate pinning are not implemented. QR scanning delegates to Google Play services and does not request camera permission in this app; its scanner module must be available. Pasted-code entry remains available if the module is unavailable. Remote profile download and notification actions require a compatible authenticated server and an active connection; local USB operations require an attached, permitted CCID reader and compatible eUICC. The integrated server requires a separately configured TLS reverse proxy for remote access. The app is not a release build for production eSIM operations.
 
+Release APK signing is opt-in. Set all four environment variables `ANDROID_RELEASE_KEYSTORE_PATH`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, and `ANDROID_RELEASE_KEY_PASSWORD` to sign `assembleRelease`; leave all four unset to build an unsigned APK for CI validation. Keep the keystore and passwords outside source control and use protected CI secrets for an actual release build.
+
 ## Build
 
 Use Java 17 or later, PowerShell 7, Git, Android SDK Platform 37, NDK `30.0.16248370`, and SDK CMake `3.31.6`. Build the pinned LPAC `2.3.0` runtime and then the debug APK:
