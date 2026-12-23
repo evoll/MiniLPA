@@ -73,14 +73,10 @@ internal class UsbLocalLpaBackend(context: Context, private val device: UsbDevic
     }
 
     override suspend fun downloadProfile(code: ActivationCode, confirmationCode: String?) {
-        require(code.OID.isNullOrBlank()) {
-            "This activation code contains an SM-DP+ OID, which the Android LPAC path does not support yet"
-        }
         require(!code.ReqConCode || !confirmationCode.isNullOrBlank()) {
             "The activation code requires a carrier confirmation code"
         }
-        val arguments = mutableListOf("profile", "download", "-s", code.SMDP)
-        code.MatchingID.takeIf(String::isNotBlank)?.let { arguments.addAll(listOf("-m", it)) }
+        val arguments = mutableListOf("profile", "download", "-a", code.toLpacArgument())
         confirmationCode?.takeIf(String::isNotBlank)?.let { arguments.addAll(listOf("-c", it.trim())) }
         operationMutex.withLock { ensureConnected(); execute(*arguments.toTypedArray()) }
     }
