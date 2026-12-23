@@ -127,6 +127,57 @@ jobs:
           name: MiniLPA-${{ env.SHORT_COMMIT_ID }}-standalone-jar
           path: |
             build/libs/eSIM-MiniLPA-all.jar
+  build-android-release:
+    name: Android release APK
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout eSIM MiniLPA
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK and NDK
+        run: sdkmanager "platforms;android-37.2" "ndk;30.0.16248370" "cmake;3.31.6"
+
+      - name: Build pinned LPAC Android runtime
+        shell: pwsh
+        run: ./scripts/Build-AndroidLpac.ps1
+
+      - name: Prepare Android signing key
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_RELEASE_KEYSTORE_BASE64"
+          key_path="$RUNNER_TEMP/eSIM-MiniLPA-upload.jks"
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          test -s "$key_path"
+          echo "ANDROID_RELEASE_KEYSTORE_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Build signed Android release APK
+        env:
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: bash ./gradlew --no-daemon :android-client:verifyAndroidLpacAssets :android-client:assembleRelease
+
+      - name: Upload signed Android APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: eSIM-MiniLPA-${{ github.ref_name }}-Android
+          path: android-client/build/outputs/apk/release/*.apk
+          if-no-files-found: error
   canary-telegram:
     name: Canary(Telegram)
     runs-on: macos-latest
@@ -198,7 +249,7 @@ jobs:
   release-github:
     name: Release(GitHub)
     runs-on: macos-latest
-    needs: [ build-with-zulu, build-with-jbr ]
+    needs: [ build-with-zulu, build-with-jbr, build-android-release ]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
