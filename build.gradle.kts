@@ -293,7 +293,7 @@ tasks.jpackage {
     // jpackage installer metadata accepts numeric version components only.
     // Keep the beta sequence as the final numeric component (1.2.0-beta.6 -> 1.2.0.6).
     appVersion = project.version.toString().let { version ->
-        val match = Regex("""^(\\d+(?:\\.\\d+){1,2})(?:-beta\\.(\\d+))?$""").matchEntire(version)
+        val match = Regex("""^(\d+(?:\.\d+){1,2})(?:-beta\.(\d+))?$""").matchEntire(version)
             ?: throw GradleException("Unsupported package version: $version")
         val baseVersion = match.groupValues[1]
         val betaNumber = match.groupValues[2]
