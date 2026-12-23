@@ -162,7 +162,9 @@ class SettingPanel : MiniPanel()
             layout = MigLayout("wrap 1")
             val remoteServerPanel = object : MiniPanel()
             {
-                val port = JSpinner(SpinnerNumberModel(setting.remoteServer.port, 1, 65535, 1))
+                val port = JSpinner(SpinnerNumberModel(setting.remoteServer.port, 1, 65535, 1)).apply {
+                    (editor as? JSpinner.NumberEditor)?.format?.isGroupingUsed = false
+                }
                 val token = JPasswordField(28).apply { isEditable = false }
                 val status = JLabel(language.`remote-server-stopped`)
                 val start = JButton(language.`remote-server-start`).noFocus()
@@ -251,7 +253,9 @@ class SettingPanel : MiniPanel()
             val remoteLPAPanel = object : MiniPanel()
             {
                 val host = JTextField(setting.remoteLpa.host, 20)
-                val port = JSpinner(SpinnerNumberModel(setting.remoteLpa.port, 1, 65535, 1))
+                val port = JSpinner(SpinnerNumberModel(setting.remoteLpa.port, 1, 65535, 1)).apply {
+                    (editor as? JSpinner.NumberEditor)?.format?.isGroupingUsed = false
+                }
                 val useTls = JCheckBox(language.`remote-use-tls`, setting.remoteLpa.useTls)
                 val token = JPasswordField(setting.remoteLpa.token, 20)
                 val status = JLabel(
