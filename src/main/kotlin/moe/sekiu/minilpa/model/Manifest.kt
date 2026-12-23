@@ -16,6 +16,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.decodeFromStream
@@ -114,8 +115,11 @@ data object EumManifest : Manifest<EumManifest.Manufacturer>()
     val eums = data
 
     override fun loadManifest() = loadManifest0<Manufacturer>()
-    override fun normalizeUpdateManifest(bytes : ByteArray) : ByteArray {
-        val suppliers = json.parseToJsonElement(bytes.decodeToString()).jsonObject["suppliers"]?.jsonArray
+    override fun normalizeUpdateManifest(bytes : ByteArray) = normalizeAccreditedData(bytes)
+
+    internal fun normalizeAccreditedData(bytes : ByteArray) : ByteArray {
+        val sourceJson = Json { ignoreUnknownKeys = true }
+        val suppliers = sourceJson.parseToJsonElement(bytes.decodeToString()).jsonObject["suppliers"]?.jsonArray
             ?: error("EUM source is missing its suppliers list")
         val manufacturers = suppliers.flatMap { element ->
             val supplier = element.jsonObject
@@ -123,16 +127,18 @@ data object EumManifest : Manifest<EumManifest.Manufacturer>()
                 ?: return@flatMap emptyList()
             val country = supplier["country"]?.jsonPrimitive?.content.orEmpty()
             val identifiers = supplier["eum"] as? JsonArray ?: return@flatMap emptyList()
-            identifiers.map { identifier ->
+            identifiers.mapNotNull { identifier ->
+                val eum = identifier.jsonPrimitive.content
+                if (!eum.matches(Regex("\\d{8}"))) return@mapNotNull null
                 Manufacturer(
-                    eum = identifier.jsonPrimitive.content,
+                    eum = eum,
                     country = country,
                     manufacturer = manufacturer,
                 )
             }
         }.distinctBy { it.eum }
         require(manufacturers.isNotEmpty()) { "EUM source contains no manufacturer identifiers" }
-        return json.encodeToString(manufacturers).encodeToByteArray()
+        return sourceJson.encodeToString(manufacturers).encodeToByteArray()
     }
     override fun validateManifest(bytes : ByteArray) {
         require(json.decodeFromString<List<Manufacturer>>(bytes.decodeToString()).isNotEmpty())
