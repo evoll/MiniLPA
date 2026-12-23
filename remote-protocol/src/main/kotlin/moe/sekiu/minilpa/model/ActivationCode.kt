@@ -7,6 +7,13 @@ data class ActivationCode(
     val OID: String?,
     val ReqConCode: Boolean
 ) {
+    /** Rebuilds the activation code for LPAC's `profile download -a` option. */
+    fun toLpacArgument(): String = buildString {
+        append("LPA:1").append('$').append(SMDP).append('$').append(MatchingID)
+        if (!OID.isNullOrBlank() || ReqConCode) append('$').append(OID.orEmpty())
+        if (ReqConCode) append('$').append('1')
+    }
+
     companion object {
         private val ACTIVATION_CODE_REGEX = Regex(
             "1\\$(?<SMDP>[^$]*)\\$(?<MatchingID>[^$]*)(?:\\$(?<OID>[^$]*))?(?:\\$(?<ReqConCode>1))?(?:\\$.*)?"

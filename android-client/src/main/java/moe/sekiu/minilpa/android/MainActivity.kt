@@ -511,8 +511,8 @@ private fun MainAppScreen(
                     Text((if (russian) "Сервер SM-DP+: " else "SM-DP+ server: ") + code.SMDP)
                     if (!code.OID.isNullOrBlank()) {
                         Text(
-                            if (russian) "Этот код содержит SM-DP+ OID, который пока не поддерживается. Загрузка заблокирована."
-                            else "This activation code contains an SM-DP+ OID that is not supported yet. Download is disabled.",
+                            if (russian) "SM-DP+ OID будет передан LPAC вместе с полным кодом активации."
+                            else "The SM-DP+ OID will be passed to LPAC with the full activation code.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -531,7 +531,7 @@ private fun MainAppScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
-                        enabled = connected && !busy && code.OID.isNullOrBlank() &&
+                        enabled = connected && !busy &&
                             (!code.ReqConCode || confirmationCode.isNotBlank()),
                         onClick = { pendingProfileDownload = code }
                     ) { Text(if (russian) "Загрузить профиль" else "Download profile") }
