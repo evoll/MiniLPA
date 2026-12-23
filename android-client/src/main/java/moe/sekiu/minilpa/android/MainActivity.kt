@@ -179,7 +179,7 @@ private fun MainAppScreen(
         }
         localBackend.disconnect()
         applyConnectionState(false)
-        message = if (russian) "USB reader отключён; соединение с eUICC закрыто" else "USB reader detached; eUICC connection closed"
+        message = if (russian) "USB-считыватель отключён; сессия eUICC завершена" else "USB reader detached; eUICC session closed"
         usbProbeStatus = message
     }
 
