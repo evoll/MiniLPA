@@ -31,7 +31,7 @@ class ManifestEndpointTest
         """.trimIndent().encodeToByteArray()
 
         val manufacturers = Json { ignoreUnknownKeys = true }.decodeFromString<List<EumManifest.Manufacturer>>(
-            EumManifest.normalizeUpdateManifest(source).decodeToString()
+            EumManifest.normalizeAccreditedData(source).decodeToString()
         )
 
         assertEquals(
