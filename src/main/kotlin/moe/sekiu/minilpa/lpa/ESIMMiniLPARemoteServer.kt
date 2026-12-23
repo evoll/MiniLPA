@@ -198,7 +198,7 @@ object ESIMMiniLPARemoteServer : AutoCloseable
             while (index < arguments.size)
             {
                 val option = arguments[index]
-                if (option !in setOf("-s", "-m", "-c", "-i") || !seenOptions.add(option)) return false
+                if (option !in setOf("-s", "-m", "-c", "-i", "-a") || !seenOptions.add(option)) return false
                 if (index + 1 >= arguments.size || arguments[index + 1].isBlank()) return false
                 index += 2
             }
