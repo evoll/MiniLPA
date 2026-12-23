@@ -12,11 +12,16 @@ import io.ktor.utils.io.readAvailable
 import java.io.InputStream
 import java.nio.file.FileSystems
 import kotlin.io.path.Path
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import moe.sekiu.minilpa.BuildConfig
 import moe.sekiu.minilpa.appDataFolder
 import moe.sekiu.minilpa.bufferedResourceStream
@@ -63,6 +68,7 @@ sealed class Manifest<T : Any>
 
     abstract fun loadManifest() : Boolean
     protected abstract fun validateManifest(bytes : ByteArray)
+    protected open fun normalizeUpdateManifest(bytes : ByteArray) : ByteArray = bytes
 
     suspend fun updateManifest()
     {
@@ -75,7 +81,8 @@ sealed class Manifest<T : Any>
         }.use { client ->
             val response = client.request(updateURL)
             check(response.status.isSuccess()) { "Manifest download failed: ${response.status.value}" }
-            val bytes = response.bodyAsChannel().readBoundedBytes(MAX_MANIFEST_BYTES)
+            val sourceBytes = response.bodyAsChannel().readBoundedBytes(MAX_MANIFEST_BYTES)
+            val bytes = normalizeUpdateManifest(sourceBytes)
             validateManifest(bytes)
             File(appDataFolder, path).writeAtomically { it.write(bytes) }
         }
@@ -103,10 +110,30 @@ sealed class Manifest<T : Any>
 data object EumManifest : Manifest<EumManifest.Manufacturer>()
 {
     override val path = "eum-manifest.json"
-    override val updateURL = "https://euicc-manual.osmocom.org/docs/pki/eum/manifest-v2.json"
+    override val updateURL = "https://euicc-manual.osmocom.org/docs/pki/eum/accredited.json"
     val eums = data
 
     override fun loadManifest() = loadManifest0<Manufacturer>()
+    override fun normalizeUpdateManifest(bytes : ByteArray) : ByteArray {
+        val suppliers = json.parseToJsonElement(bytes.decodeToString()).jsonObject["suppliers"]?.jsonArray
+            ?: error("EUM source is missing its suppliers list")
+        val manufacturers = suppliers.flatMap { element ->
+            val supplier = element.jsonObject
+            val manufacturer = supplier["name"]?.jsonPrimitive?.content
+                ?: return@flatMap emptyList()
+            val country = supplier["country"]?.jsonPrimitive?.content.orEmpty()
+            val identifiers = supplier["eum"] as? JsonArray ?: return@flatMap emptyList()
+            identifiers.map { identifier ->
+                Manufacturer(
+                    eum = identifier.jsonPrimitive.content,
+                    country = country,
+                    manufacturer = manufacturer,
+                )
+            }
+        }.distinctBy { it.eum }
+        require(manufacturers.isNotEmpty()) { "EUM source contains no manufacturer identifiers" }
+        return json.encodeToString(manufacturers).encodeToByteArray()
+    }
     override fun validateManifest(bytes : ByteArray) {
         require(json.decodeFromString<List<Manufacturer>>(bytes.decodeToString()).isNotEmpty())
     }
