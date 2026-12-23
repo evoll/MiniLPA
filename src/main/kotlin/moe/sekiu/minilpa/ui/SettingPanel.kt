@@ -19,6 +19,7 @@ import javax.swing.JScrollPane
 import javax.swing.JSeparator
 import javax.swing.JSpinner
 import javax.swing.SpinnerNumberModel
+import javax.swing.JPasswordField
 import javax.swing.JTextField
 import javax.swing.JOptionPane
 import javax.swing.event.DocumentEvent
@@ -41,6 +42,7 @@ import moe.sekiu.minilpa.logFolder
 import moe.sekiu.minilpa.logger
 import moe.sekiu.minilpa.lpacFolder
 import moe.sekiu.minilpa.lpa.BackendRuntime
+import moe.sekiu.minilpa.lpa.ESIMMiniLPARemoteServer
 import moe.sekiu.minilpa.lpa.LocalProfileAssistant
 import moe.sekiu.minilpa.mainFrame
 import moe.sekiu.minilpa.model.Language
@@ -49,6 +51,7 @@ import moe.sekiu.minilpa.model.RemoteCard
 import moe.sekiu.minilpa.noFocus
 import moe.sekiu.minilpa.openExplorer
 import moe.sekiu.minilpa.setting
+import moe.sekiu.minilpa.setClipboard
 import moe.sekiu.minilpa.ui.component.MiniGroup
 import moe.sekiu.minilpa.ui.component.MiniThemePanel
 import moe.sekiu.minilpa.updateTheme
@@ -157,6 +160,54 @@ class SettingPanel : MiniPanel()
         init
         {
             layout = MigLayout("wrap 1")
+            val remoteServerPanel = object : MiniPanel()
+            {
+                val port = JSpinner(SpinnerNumberModel(setting.remoteServer.port, 1, 65535, 1))
+                val token = JPasswordField(28).apply { isEditable = false }
+                val status = JLabel(language.`remote-server-stopped`)
+                val start = JButton(language.`remote-server-start`).noFocus()
+                val stop = JButton(language.`remote-server-stop`).noFocus().apply { isEnabled = false }
+                val copy = JButton(language.`remote-server-copy-token`).noFocus().apply { isEnabled = false }
+
+                init
+                {
+                    layout = MigLayout("wrap 1, fillX")
+                    add(JLabel(language.`remote-server`))
+                    add(MiniGroup(JLabel(language.port), port))
+                    add(MiniGroup(JLabel(language.`remote-token`), token))
+                    add(MiniGroup(start, stop, copy))
+                    add(status)
+                    start.action {
+                        val selectedPort = port.value as Int
+                        try
+                        {
+                            token.text = ESIMMiniLPARemoteServer.start(selectedPort)
+                            setting.update { remoteServer.port = selectedPort }
+                            status.text = language.`remote-server-running`.format(selectedPort)
+                            port.isEnabled = false
+                            start.isEnabled = false
+                            stop.isEnabled = true
+                            copy.isEnabled = true
+                        }
+                        catch (failure : Exception)
+                        {
+                            status.text = failure.message ?: failure::class.simpleName ?: "Server start failed"
+                        }
+                    }
+                    stop.action {
+                        ESIMMiniLPARemoteServer.stop()
+                        token.text = ""
+                        status.text = language.`remote-server-stopped`
+                        port.isEnabled = true
+                        start.isEnabled = true
+                        stop.isEnabled = false
+                        copy.isEnabled = false
+                    }
+                    copy.action {
+                        token.password.takeIf { it.isNotEmpty() }?.let { setClipboard(String(it)) }
+                    }
+                }
+            }
             val lpacPanel = object : MiniPanel()
             {
                 val version = JLabel(" ")
@@ -202,6 +253,7 @@ class SettingPanel : MiniPanel()
                 val host = JTextField(setting.remoteLpa.host, 20)
                 val port = JSpinner(SpinnerNumberModel(setting.remoteLpa.port, 1, 65535, 1))
                 val useTls = JCheckBox(language.`remote-use-tls`, setting.remoteLpa.useTls)
+                val token = JPasswordField(setting.remoteLpa.token, 20)
                 val status = JLabel(
                     if (BackendRuntime.isRemoteActive()) language.`remote-connected` else language.`remote-not-connected`
                 )
@@ -212,9 +264,10 @@ class SettingPanel : MiniPanel()
                     layout = MigLayout("wrap 1, fillX")
                     add(JLabel(language.`remote-endpoint`))
                     add(MiniGroup(JLabel(language.host), host, JLabel(language.port), port))
+                    add(MiniGroup(JLabel(language.`remote-token`), token))
                     add(useTls)
                     connect.action {
-                        val endpoint = try { RemoteCard(host.text.trim(), port.value as Int, useTls.isSelected) }
+                        val endpoint = try { RemoteCard(host.text.trim(), port.value as Int, useTls.isSelected, String(token.password)) }
                         catch (th : IllegalArgumentException)
                         {
                             JOptionPane.showMessageDialog(this, th.message, language.`operation-failed-title`, JOptionPane.ERROR_MESSAGE)
@@ -232,6 +285,7 @@ class SettingPanel : MiniPanel()
                                         remoteLpa.host = endpoint.host
                                         remoteLpa.port = endpoint.port
                                         remoteLpa.useTls = endpoint.useTls
+                                        remoteLpa.token = endpoint.token
                                     }
                                     Setting.Backend.RemoteLPA.updateOperationButtonAppearances()
                                     status.text = language.`remote-connected`
@@ -239,7 +293,13 @@ class SettingPanel : MiniPanel()
                                 }
                             } catch (th : Throwable)
                             {
-                                logger().warn("Remote LPA connection failed for {}", endpoint, th)
+                                logger().warn(
+                                    "Remote LPA connection failed for {}:{} (TLS={})",
+                                    endpoint.host,
+                                    endpoint.port,
+                                    endpoint.useTls,
+                                    th
+                                )
                                 withContext(Dispatchers.Swing) {
                                     status.text = language.`remote-connection-failed`.format(th.message ?: th::class.simpleName)
                                     status.toolTipText = th.message
@@ -279,6 +339,7 @@ class SettingPanel : MiniPanel()
             }
             dataModel.selectedItem = setting.backend
             val backendSelector = JComboBox(dataModel).noFocus()
+            add(remoteServerPanel)
             add(MiniGroup(JLabel("${language.backend}:"), backendSelector))
             add(lpacPanel, "hidemode 3")
             add(remoteLPAPanel, "hidemode 3")

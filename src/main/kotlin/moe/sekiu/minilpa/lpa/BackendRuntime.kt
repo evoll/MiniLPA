@@ -47,7 +47,7 @@ object BackendRuntime
     suspend fun connectSavedRemote()
     {
         val config = setting.remoteLpa
-        connectRemote(RemoteCard(config.host, config.port, config.useTls))
+        connectRemote(RemoteCard(config.host, config.port, config.useTls, config.token))
         withContext(Dispatchers.Swing) { setting.backend.updateOperationButtonAppearances() }
     }
 

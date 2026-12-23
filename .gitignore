@@ -11,5 +11,6 @@
 .DS_Store
 .gradle
 build
+android-client/src/main/assets/lpac/
 eum-manifest.json
 ci-manifest.json

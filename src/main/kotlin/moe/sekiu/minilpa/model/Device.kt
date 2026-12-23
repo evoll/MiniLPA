@@ -1,5 +1,7 @@
 package moe.sekiu.minilpa.model
 
+import moe.sekiu.minilpa.remote.protocol.RemoteProtocol
+
 import kotlinx.serialization.Serializable
 
 sealed interface Device
@@ -10,7 +12,7 @@ data class Driver(val env : String, val name : String) : Device
     override fun toString() : String = name
 }
 
-data class RemoteCard(val host : String, val port : Int, val useTls : Boolean = true) : Device
+data class RemoteCard(val host : String, val port : Int, val useTls : Boolean = true, val token : String = "") : Device
 {
     init
     {
@@ -27,6 +29,6 @@ data class RemoteCard(val host : String, val port : Int, val useTls : Boolean = 
     val webSocketUrl : String
         get()
         {
-            return "${if (useTls) "wss" else "ws"}://$formattedHost:$port/MiniLPA/"
+            return "${if (useTls) "wss" else "ws"}://$formattedHost:$port${RemoteProtocol.WEBSOCKET_PATH}"
         }
 }

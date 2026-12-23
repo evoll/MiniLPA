@@ -1,16 +1,15 @@
 package moe.sekiu.minilpa.lpa
 
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableDeferred
 import moe.sekiu.minilpa.model.LPACIO
 
 internal class RemoteRequestRegistry
 {
-    private val pending = mutableMapOf<Uuid, CompletableDeferred<LPACIO>>()
+    private val pending = mutableMapOf<String, CompletableDeferred<LPACIO>>()
     private var closedCause : Throwable? = null
 
     @Synchronized
-    fun register(id : Uuid) : CompletableDeferred<LPACIO>
+    fun register(id : String) : CompletableDeferred<LPACIO>
     {
         closedCause?.let { throw IllegalStateException("Remote LPA connection is closed", it) }
         check(id !in pending) { "Duplicate remote request id" }
@@ -18,13 +17,13 @@ internal class RemoteRequestRegistry
     }
 
     @Synchronized
-    fun complete(id : Uuid, response : LPACIO) : Boolean = pending[id]?.complete(response) ?: false
+    fun complete(id : String, response : LPACIO) : Boolean = pending[id]?.complete(response) ?: false
 
     @Synchronized
-    fun fail(id : Uuid, cause : Throwable) : Boolean = pending[id]?.completeExceptionally(cause) ?: false
+    fun fail(id : String, cause : Throwable) : Boolean = pending[id]?.completeExceptionally(cause) ?: false
 
     @Synchronized
-    fun remove(id : Uuid, request : CompletableDeferred<LPACIO>)
+    fun remove(id : String, request : CompletableDeferred<LPACIO>)
     {
         if (pending[id] === request) pending.remove(id)
     }

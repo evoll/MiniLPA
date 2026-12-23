@@ -33,13 +33,16 @@ plugins {
     kotlin("plugin.serialization") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
     id("io.ktor.plugin") version "3.6.3"
+    id("com.android.application") version "9.4.0" apply false
+    id("com.android.library") version "9.4.0" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
     id("org.panteleyev.jpackageplugin") version "2.1.0"
     id("com.github.gmazzo.buildconfig") version "6.1.2"
     id("com.github.ben-manes.versions") version "0.66.0"
 }
 
 group = "moe.sekiu"
-version = "1.1.1"
+version = "1.2.0-beta.1"
 
 repositories {
     mavenCentral()
@@ -47,6 +50,7 @@ repositories {
 }
 
 dependencies {
+    implementation(project(":remote-protocol"))
     implementation("com.formdev:flatlaf:3.8")
     implementation("com.formdev:flatlaf-extras:3.8")
     implementation("com.formdev:flatlaf-intellij-themes:3.8")
@@ -58,6 +62,9 @@ dependencies {
     implementation("io.ktor:ktor-client-core")
     implementation("io.ktor:ktor-client-cio")
     implementation("io.ktor:ktor-client-websockets")
+    implementation("io.ktor:ktor-server-core")
+    implementation("io.ktor:ktor-server-cio")
+    implementation("io.ktor:ktor-server-websockets")
     implementation("app.softwork:kotlinx-uuid-core:0.1.7")
     implementation("org.boofcv:boofcv-core:1.6.0")
     implementation("org.boofcv:boofcv-kotlin:1.6.0")
