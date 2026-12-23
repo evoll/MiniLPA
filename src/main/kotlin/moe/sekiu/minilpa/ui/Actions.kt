@@ -59,6 +59,21 @@ object Actions
             val matchingIdField = JTextField()
             val confirmCodeLabel = JLabel(language.`confirmation-code`)
             val confirmCodeField = JTextField()
+            var unsupportedOidRejected = false
+            var applyingActivationCode = false
+            val manualEndpointEdit = object : DocumentListener
+            {
+                private fun update()
+                {
+                    if (!applyingActivationCode) unsupportedOidRejected = false
+                }
+
+                override fun insertUpdate(event : DocumentEvent) = update()
+                override fun removeUpdate(event : DocumentEvent) = update()
+                override fun changedUpdate(event : DocumentEvent) = update()
+            }
+            smdpField.document.addDocumentListener(manualEndpointEdit)
+            matchingIdField.document.addDocumentListener(manualEndpointEdit)
             class ClearOutlineListener(val component : JComponent) : DocumentListener
             {
                 override fun insertUpdate(event : DocumentEvent) { component.outlineClear() }
@@ -121,6 +136,16 @@ object Actions
                 when(event.newValue)
                 {
                     JOptionPane.OK_OPTION -> {
+                        if (unsupportedOidRejected)
+                        {
+                            JOptionPane.showMessageDialog(
+                                downloadDialog,
+                                language.`activation-code-oid-unsupported`,
+                                language.`operation-failed-title`,
+                                JOptionPane.WARNING_MESSAGE
+                            )
+                            return@addPropertyChangeListener
+                        }
                         var valid = true
                         if (confirmCodeCheckBox.isSelected && confirmCodeField.text.isNullOrBlank())
                         {
@@ -152,10 +177,35 @@ object Actions
             downloadDialog.setLocationRelativeTo(mainFrame)
             downloadDialog.isResizable = false
 
-            val fillInfo : (ActivationCode) -> Unit = { (SMDP, MatchingID, _, ReqConCode) ->
-                smdpField.text = SMDP
-                matchingIdField.text = MatchingID
-                if (confirmCodeCheckBox.isSelected != ReqConCode) confirmCodeCheckBox.doClick()
+            val fillInfo : (ActivationCode) -> Unit = { code ->
+                unsupportedOidRejected = !code.OID.isNullOrBlank()
+                applyingActivationCode = true
+                try
+                {
+                    if (unsupportedOidRejected)
+                    {
+                        smdpField.text = ""
+                        matchingIdField.text = ""
+                        confirmCodeField.text = ""
+                        if (confirmCodeCheckBox.isSelected) confirmCodeCheckBox.doClick()
+                    }
+                    else
+                    {
+                        smdpField.text = code.SMDP
+                        matchingIdField.text = code.MatchingID
+                        if (confirmCodeCheckBox.isSelected != code.ReqConCode) confirmCodeCheckBox.doClick()
+                    }
+                }
+                finally { applyingActivationCode = false }
+                if (unsupportedOidRejected)
+                {
+                    JOptionPane.showMessageDialog(
+                        downloadDialog,
+                        language.`activation-code-oid-unsupported`,
+                        language.`operation-failed-title`,
+                        JOptionPane.WARNING_MESSAGE
+                    )
+                }
             }
             scanButton.addActionListener { ActivationCodeCameraDialog(downloadDialog) { fillInfo(it) }.showScanner() }
             activationCode?.also { fillInfo(it) }
