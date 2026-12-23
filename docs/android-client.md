@@ -2,7 +2,7 @@
 
 [Русская версия](android-client_ru.md)
 
-The Android eSIM MiniLPA app is in early development. Remote is an optional backend inside the main app, not a separate Remote application. The app uses the same `/MiniLPA/` WebSocket message envelope as the desktop client.
+The Android eSIM MiniLPA app is in beta development. Remote is an optional backend inside the main app, not a separate Remote application. The app uses the same `/MiniLPA/` WebSocket message envelope as the desktop client.
 
 ## Current scope
 
@@ -43,7 +43,7 @@ The APK output is under `android-client/build/outputs/apk/debug/`. CI builds the
 1. Validate the authenticated Remote transport against the integrated desktop service.
 2. The adapter/client comparison is recorded in the [bilingual reader review](esim-reader-adapters.md). Validate USB permission lifecycle, APDU round trips, cancellation, unplug/replug, and profile operations with a named reader/eUICC pair; improve reader selection based on those results. Implement Android OMAPI/UICC behind the existing `LpaBackend` contract only after checking device authorization. Add BLE only for a named, documented reader.
 3. Validate Remote profile download and notification actions against a compatible service and eUICC. Keep rejecting a download distinct from postponing it; carrier behavior for postponement varies.
-4. Add device/emulator coverage and prepare a signed release APK.
+4. Expand device and emulator coverage and complete production-readiness checks for Android releases.
 
 ## Reference review
 
