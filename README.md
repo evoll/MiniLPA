@@ -28,8 +28,6 @@ The Android eSIM MiniLPA app is under active development. Remote is an optional 
 
 Download the build for your operating system from [GitHub Releases](https://github.com/evoll/eSIM-MiniLPA/releases). Packaged builds include a Java runtime. Manual builds require Java 21 or later.
 
-CI also creates an all-platform standalone JAR for Java 21 or later. It bundles the app, its dependencies, and LPAC binaries for the supported desktop targets, but uses the Java runtime already installed on your system. Run it with `java -jar eSIM-MiniLPA-all.jar`. The JAR is published as a workflow artifact and used for canary distribution; it is not currently attached to GitHub Releases, which publish the native packages.
-
 For local smart-card access, install and enable PC/SC. Windows and macOS normally include the service. Linux users can install [PCSC-Lite](https://pcsclite.apdu.fr/).
 
 Package-manager listings for this fork are not published yet. AUR and similar listings will be added after the project reaches its ready-for-release milestone. Existing packages named `minilpa` may refer to the upstream project.
@@ -54,12 +52,6 @@ To run the test suite in a prepared checkout, use the same seeded-resource comma
 
 ```shell
 bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=all test
-```
-
-To build the all-platform standalone JAR locally, run:
-
-```powershell
-pwsh scripts/Build.ps1 -Target all
 ```
 
 ## Project roadmap
