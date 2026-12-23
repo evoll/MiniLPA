@@ -23,8 +23,10 @@ import kotlinx.coroutines.withContext
 import org.apache.commons.lang3.ArchUtils
 import org.apache.commons.lang3.SystemUtils
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
-import org.kohsuke.github.GHRelease
-import org.kohsuke.github.GitHub
+import groovy.json.JsonSlurper
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
 import org.panteleyev.jpackage.ImageType
 
 plugins {
@@ -105,7 +107,6 @@ buildscript {
     }
 
     dependencies {
-        classpath("org.kohsuke:github-api:1.327")
         classpath("org.apache.commons:commons-lang3:3.21.0")
         classpath("io.ktor:ktor-client-core:3.6.3")
         classpath("io.ktor:ktor-client-cio:3.6.3")
@@ -156,13 +157,45 @@ val archiveFileName = tasks.shadowJar.get().archiveFileName.get()
 val target = project.findProperty("target")?.toString()?.lowercase() ?: getPlatformInfo()
 val githubToken = project.findProperty("github-token")?.toString()
 
-val latestRelease : GHRelease by lazy {
-    val gitHub = if (githubToken != null) GitHub.connectUsingOAuth(githubToken) else GitHub.connectAnonymously()
-    val repository = gitHub.getRepository("estkme-group/lpac")
-    repository.latestRelease
+data class LpacRelease(val createdAt : Long, val assets : List<LpacAsset>)
+data class LpacAsset(val name : String, val browserDownloadUrl : String)
+
+val latestRelease : LpacRelease by lazy {
+    val connection = URL("https://api.github.com/repos/estkme-group/lpac/releases/latest")
+        .openConnection() as HttpURLConnection
+    connection.connectTimeout = 10_000
+    connection.readTimeout = 20_000
+    connection.setRequestProperty("Accept", "application/vnd.github+json")
+    connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+    connection.setRequestProperty("User-Agent", "eSIM-MiniLPA-build")
+    githubToken?.takeIf { it.isNotBlank() }?.let {
+        connection.setRequestProperty("Authorization", "Bearer $it")
+    }
+    try {
+        check(connection.responseCode in 200..299) {
+            "GitHub LPAC release lookup failed with HTTP ${connection.responseCode}"
+        }
+        val root = connection.inputStream.bufferedReader(Charsets.UTF_8).use {
+            JsonSlurper().parse(it) as Map<*, *>
+        }
+        val createdAt = Instant.parse(root["created_at"] as? String
+            ?: error("GitHub LPAC release is missing created_at")).toEpochMilli()
+        val assets = (root["assets"] as? List<*>
+            ?: error("GitHub LPAC release is missing assets")).map { item ->
+            val asset = item as? Map<*, *> ?: error("GitHub LPAC release contains an invalid asset")
+            LpacAsset(
+                name = asset["name"] as? String ?: error("GitHub LPAC asset is missing its name"),
+                browserDownloadUrl = asset["browser_download_url"] as? String
+                    ?: error("GitHub LPAC asset is missing its download URL")
+            )
+        }
+        LpacRelease(createdAt, assets)
+    } finally {
+        connection.disconnect()
+    }
 }
 
-val listAssets by lazy { latestRelease.listAssets().toList() }
+val listAssets by lazy { latestRelease.assets }
 
 tasks.named("generateBuildConfigClasses") { dependsOn("setupResources") }
 
@@ -179,7 +212,7 @@ tasks.register("setupResources")
 
         if (!skip)
         {
-            val lpacLatestBuildTime = latestRelease.createdAt.time
+            val lpacLatestBuildTime = latestRelease.createdAt
             if (target == "all" ||
                 buildPath.resolve("lpac").notExists() ||
                 buildPath.resolve("lpac").resolve(target).notExists() ||
