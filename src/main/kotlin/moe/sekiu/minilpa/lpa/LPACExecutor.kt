@@ -81,7 +81,7 @@ class LPACExecutor() : LPABackend<Driver>
         if (setting.debug.libeuicc.http) env["LIBEUICC_DEBUG_HTTP"] = "true"
         LocalProfileAssistant.devices.selectedItem?.run { env["DRIVER_IFID"] = cast<Driver>().env }
         var lpacout : LPACIO? = null
-        process(
+        val processResult = process(
             *(arrayOf(lpacFile.canonicalPath) + commands),
             env = env,
             stdout = Redirect.Capture {
@@ -122,7 +122,14 @@ class LPACExecutor() : LPABackend<Driver>
                 // Never persist raw stderr, including APDU and HTTP traces.
             }
         )
-        val payload = lpacout?.payload ?: throw OperationFailureException(language.`lpac-output-not-captured`)
+        if (processResult.resultCode != 0)
+        {
+            log.error("lpac process exited with code {}", processResult.resultCode)
+        }
+        val payload = lpacout?.payload ?: throw OperationFailureException(
+            if (processResult.resultCode != 0) "lpac process exited with code ${processResult.resultCode}"
+            else language.`lpac-output-not-captured`
+        )
         if (payload is LPACIO.Payload.LPA) payload.assertSuccess()
         return payload.cast()
     }
