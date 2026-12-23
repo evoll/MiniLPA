@@ -115,7 +115,9 @@ data object EumManifest : Manifest<EumManifest.Manufacturer>()
     val eums = data
 
     override fun loadManifest() = loadManifest0<Manufacturer>()
-    override fun normalizeUpdateManifest(bytes : ByteArray) : ByteArray {
+    override fun normalizeUpdateManifest(bytes : ByteArray) = normalizeAccreditedData(bytes)
+
+    internal fun normalizeAccreditedData(bytes : ByteArray) : ByteArray {
         val sourceJson = Json { ignoreUnknownKeys = true }
         val suppliers = sourceJson.parseToJsonElement(bytes.decodeToString()).jsonObject["suppliers"]?.jsonArray
             ?: error("EUM source is missing its suppliers list")
