@@ -66,6 +66,8 @@ bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=all test
 
 Report issues and suggestions in the [eSIM MiniLPA issue tracker](https://github.com/evoll/eSIM-MiniLPA/issues). Include the operating system, Java runtime, app version, steps to reproduce, and relevant log output.
 
+For local LPAC failures, include any `lpac process exited with code ...` or `lpac operation failed with code ...` lines. `lpac operation started` only marks the beginning of an operation. Remove activation codes, tokens, and profile identifiers before sharing logs.
+
 ## Upstream and acknowledgements
 
 This project is an independent fork of [EsimMoe/MiniLPA](https://github.com/EsimMoe/MiniLPA). See the upstream repository for its original project history and acknowledgements.
