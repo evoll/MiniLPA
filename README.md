@@ -7,7 +7,7 @@ Independent cross-platform eSIM Local Profile Assistant based on [MiniLPA](https
 ## Features
 
 - Windows, Linux, and macOS desktop builds
-- Android eSIM MiniLPA app with an optional remote backend (early development)
+- Android eSIM MiniLPA beta app with an optional remote backend
 - eSIM profile, notification, and eUICC management through `lpac`
 - Activation code parsing from text, pasted images, drag-and-drop images, and camera scans
 - Search and quick navigation in profile and notification lists
@@ -22,7 +22,7 @@ See the [WebSocket protocol documentation](docs/remote-protocol.md) for the clie
 
 The desktop app has an optional Remote server mode in **Settings → Backend**. It listens on loopback only and generates a new authentication token each time it starts. To connect Android or another device, put a TLS reverse proxy in front of it and enter the token in the Remote client. The desktop client supports WSS by default and WS for explicitly trusted networks. The service is under development and is not yet a release-ready hosted service.
 
-The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers authenticated WSS, profile search, nickname editing, profile toggling, confirmed deletion of disabled profiles, confirmed notification processing/removal, and confirmed Remote profile downloads from manually entered (`1$...`) or QR-scanned (`LPA:1$...`) activation codes. Codes with a non-empty SM-DP+ OID are blocked until the backend can pass and verify that value. Local mode can run LPAC operations through an experimental USB CCID backend; a separate reader-discovery and ATR probe remains available for diagnostics. The build packages pinned LPAC 2.3.0 executables for Android `arm64-v8a` and `x86_64`, with stdio drivers linked in. App-private extraction, serialized process dispatch, USB CCID APDU handling, an HTTPS Android HTTP callback, and the USB local backend for LPAC commands are implemented. Select the local backend by turning the Remote switch off. No physical reader/eUICC pair has been validated. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). It is not a release build yet.
+The Android eSIM MiniLPA app is under active development. Remote is an optional backend inside the main app, not a separate Remote app. The current milestone covers authenticated WSS, profile search, nickname editing, profile toggling, confirmed deletion of disabled profiles, confirmed notification processing/removal, and confirmed Remote profile downloads from manually entered (`1$...`) or QR-scanned (`LPA:1$...`) activation codes. Codes with a non-empty SM-DP+ OID are blocked until the backend can pass and verify that value. Local mode can run LPAC operations through an experimental USB CCID backend; a separate reader-discovery and ATR probe remains available for diagnostics. The build packages pinned LPAC 2.3.0 executables for Android `arm64-v8a` and `x86_64`, with stdio drivers linked in. App-private extraction, serialized process dispatch, USB CCID APDU handling, an HTTPS Android HTTP callback, and the USB local backend for LPAC commands are implemented. Select the local backend by turning the Remote switch off. No physical reader/eUICC pair has been validated. See the [Android client notes](docs/android-client.md) and [eSIM reader adapter review](docs/esim-reader-adapters.md). A beta release is available, but the app is not ready for production eSIM operations.
 
 ## Installation
 
@@ -57,7 +57,7 @@ bash ./gradlew --no-daemon -Pskip-setup-resources=true -Ptarget=all test
 ## Project roadmap
 
 - Complete deployment guidance and hardware validation for the integrated remote service.
-- Complete the Android client, including local reader adapters, activation-code handling, and release packaging.
+- Complete Android validation, including local reader adapters, activation-code handling, and production-readiness checks.
 - Validate remote profile operations against a compatible service and eUICC hardware.
 - Publish this fork to AUR and other package indexes after the ready-for-release milestone.
 - Keep desktop releases and documentation aligned with the application version.
