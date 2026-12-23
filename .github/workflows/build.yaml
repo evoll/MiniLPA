@@ -16,6 +16,12 @@ jobs:
         include:
           - { label: windows-latest, os: Windows, arch: x86_64,  type: msi       }
           - { label: windows-latest, os: Windows, arch: x86_64,  type: app-image }
+          - { label: macos-15-intel, os: macOS,   arch: x86_64,  type: dmg       }
+          - { label: macos-15-intel, os: macOS,   arch: x86_64,  type: pkg       }
+          - { label: macos-15-intel, os: macOS,   arch: x86_64,  type: app-image }
+          - { label: macos-latest,   os: macOS,   arch: aarch64, type: dmg       }
+          - { label: macos-latest,   os: macOS,   arch: aarch64, type: pkg       }
+          - { label: macos-latest,   os: macOS,   arch: aarch64, type: app-image }
     steps:
       - name: Checkout eSIM MiniLPA
         uses: actions/checkout@v7
@@ -27,7 +33,7 @@ jobs:
           java-version: 21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
+        uses: gradle/actions/setup-gradle@v3
 
       - name: Build Native Executable
         shell: pwsh
@@ -50,7 +56,6 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 3
       matrix:
         type: [ deb, rpm, app-image ]
         wayland: [ true, false ]
@@ -72,7 +77,7 @@ jobs:
         uses: ./.github/shared_actions/jbr/setup_jbr21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
+        uses: gradle/actions/setup-gradle@v3
 
       - name: Build Native Executable
         shell: pwsh
@@ -104,7 +109,7 @@ jobs:
           java-version: 21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
+        uses: gradle/actions/setup-gradle@v3
 
       - name: Build Standalone Jar
         shell: pwsh
@@ -243,9 +248,9 @@ jobs:
           python scripts/telegrampush.py -token '${{ secrets.TELEGRAM_TOKEN }}' -target '@MiniLPA' -path "$(Get-Location)/artifact/" -message "🎉 $("${{ github.ref_name }}".Replace(".", "\.")) Released\! 🎉`n[GitHub Release](https://github.com/EsimMoe/MiniLPA/releases/tag/$("${{ github.ref_name }}".Replace(".", "\.")))”
   release-github:
     name: Release(GitHub)
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     needs: [ build-with-zulu, build-with-jbr, build-android-release ]
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android-release.result == 'success' && needs.build-with-zulu.result == 'success' && needs.build-with-jbr.result == 'success' }}
+    if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     steps:
