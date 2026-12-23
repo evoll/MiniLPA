@@ -90,6 +90,7 @@ profile-drop-here: "Перетащите сюда код активации ил
 download-drop-here: "Перетащите сюда код активации\nили QR-код"
 to-auto-parse: "для автоматического распознавания"
 ac-parseing-failed: "Не удалось распознать код активации."
+activation-code-oid-unsupported: "Код активации содержит неподдерживаемый SM-DP+ OID. Это поле не будет передано в LPAC."
 scan-activation-code: "Сканировать QR-код"
 camera-scan-instructions: "Расположите QR-код активации перед камерой. Распознавание выполнится автоматически."
 camera-opening: "Подключение к камере…"
