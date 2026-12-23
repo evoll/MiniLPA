@@ -44,7 +44,7 @@ plugins {
 }
 
 group = "moe.sekiu"
-version = "1.2.0-beta.7"
+version = "1.2.0-beta.8"
 
 repositories {
     mavenCentral()
